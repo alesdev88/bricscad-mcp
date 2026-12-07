@@ -20,7 +20,7 @@ async def test_the_installed_command_serves_every_tool():
     async with Client(StdioServerParameters(command=server_command())) as client:
         names = {tool.name for tool in (await client.list_tools()).tools}
     assert names == {
-        "bricscad_list_versions", "bricscad_start", "bricscad_stop", "bricscad_status", "bricscad_run_lisp",
+        "bricscad_list_versions", "bricscad_start", "bricscad_stop", "bricscad_connect", "bricscad_disconnect", "bricscad_status", "bricscad_run_lisp",
         "bricscad_open_drawing", "bricscad_close_drawing", "bricscad_drawing_info",
         "bricscad_list_layers", "bricscad_list_blocks", "bricscad_list_xrefs", "bricscad_list_layouts",
         "bricscad_query_entities", "bricscad_get_entity", "bricscad_read_attributes", "bricscad_find_text",

@@ -2,8 +2,9 @@
 
 An MCP server that lets Claude, or any MCP client, read, audit, edit, plot and export drawings in BricsCAD,
 one at a time or in batches.
-It starts its own BricsCAD window and controls it through a small LISP listener, so it works
-at every licence level, including Lite, and doesn't need Windows COM.
+It starts its own BricsCAD window, or works in the drawing you already have open, and controls
+BricsCAD through a small LISP listener, so it works at every licence level, including Lite, and
+doesn't need Windows COM.
 
 Status: all four phases are built: reading and auditing, drawing and editing, plotting and export,
 and batch jobs.
@@ -110,7 +111,8 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 |---|---|
 | `bricscad_list_versions` | Lists installed versions |
 | `bricscad_start` / `bricscad_stop` | Starts or closes the server's own BricsCAD |
-| `bricscad_status` | Reports whether it's running, listener health and the current drawing |
+| `bricscad_connect` / `bricscad_disconnect` | Works in the drawing open in your own BricsCAD, or gives it back. See [Working in your own BricsCAD](#working-in-your-own-bricscad) |
+| `bricscad_status` | Reports whether it's running or connected, listener health and the current drawing |
 | `bricscad_open_drawing` / `bricscad_close_drawing` | Opens a DWG or DXF (read-only by default), or closes it |
 | `bricscad_drawing_info` | Name, path, state, units, entity count, layouts, and the limits and extents of the current layout |
 | `bricscad_list_layers` / `_blocks` / `_xrefs` / `_layouts` | Lists what's in the drawing |
@@ -135,11 +137,36 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 List tools take `limit` and `offset` and report `total`. The default limit is 200 and the maximum
 is 2000.
 
+## Working in your own BricsCAD
+
+By default the server opens a BricsCAD of its own, so edits go to a copy of your file. To have
+it work in the drawing you have open instead:
+
+1. Ask Claude to connect. The first time, `bricscad_connect` gives you a line to type on the
+   BricsCAD command line, such as
+   `(load "/Users/you/Library/Application Support/bricscad-mcp/connect/mcp-connect.lsp")`.
+   It adds the `MCPCONNECT` command. To have that command every time, add the same file to the
+   Startup Suite in `APPLOAD`.
+2. Type `MCPCONNECT` in the drawing Claude should work in.
+3. When you want the window back, press Esc, or ask Claude to disconnect.
+
+While connected:
+
+- The window is occupied, as with the server's own copy: you can't draw until you take it back.
+- Edits land in your open drawing and are not saved unless you ask. Each edit tool call is one
+  undo step, so after you take the window back, `U` takes Claude's edits back one at a time.
+- `bricscad_undo` undoes only Claude's edits since you typed `MCPCONNECT`, never your own work.
+- Nothing is ever closed: `bricscad_stop` and `bricscad_disconnect` only give the window back.
+- It also gives the window back by itself after ten minutes without a request, and about two
+  minutes after the Claude session ends.
+- One Claude session can be connected at a time.
+- It works with the version you have open, so the one-copy-per-version rule below doesn't apply.
+
 ## Good to know
 
 - **One copy per version.** `bricscad_start` refuses if that BricsCAD version is already running,
-  because a second copy of the same version doesn't start its listener. Close it first, or choose
-  another version with `BRICSCAD_VERSION`.
+  because a second copy of the same version doesn't start its listener. Close it first, choose
+  another version with `BRICSCAD_VERSION`, or work in the open one with `bricscad_connect`.
 - **The window is occupied.** While the listener runs, its BricsCAD window isn't meant for hand use,
   and it may not show the open drawing. Trust the tools, not the window. Draw in a copy of another
   version, or stop the server first.
@@ -157,7 +184,10 @@ is 2000.
 
 - Drawings open read-only by default.
 - Closing or stopping refuses if there are unsaved changes, unless you pass `discard=true`.
-- `bricscad_stop` only ever closes the copy this server started.
+- `bricscad_stop` only ever closes the copy this server started. In your own BricsCAD it only
+  disconnects.
+- Connected to your own BricsCAD, the listener waits without `_.DELAY`, which would add an undo
+  step twice a second, and leaves anything still queued from an earlier connection unrun.
 - If the client exits, a copy with nothing unsaved closes by itself. A copy with unsaved work stays
   open so you can save it.
 - The server doesn't permanently change BricsCAD settings.

@@ -28,9 +28,11 @@ class Bridge:
         queue_dir: Path,
         alive_check: Callable[[], bool] = lambda: True,
         poll_interval: float = 0.05,
+        dead_message: str = "The BricsCAD process has stopped. Start a new one with bricscad_start.",
     ):
         self.queue_dir = Path(queue_dir)
         self._alive_check = alive_check
+        self._dead_message = dead_message
         self._poll_interval = poll_interval
         self._lock = threading.Lock()
         self.reply_encoding = ENCODING
@@ -115,7 +117,7 @@ class Bridge:
 
     def _raise_if_dead(self) -> None:
         if not self._alive_check():
-            raise ProcessDied("The BricsCAD process has stopped. Start a new one with bricscad_start.")
+            raise ProcessDied(self._dead_message)
 
     def _timeout_message(self, timeout: float) -> str:
         age = self.heartbeat_age()

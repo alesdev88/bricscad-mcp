@@ -2,6 +2,7 @@
 
 ;; Every edit runs through here: one undo step on success, no change at all on failure.
 ;; Only marks work. _.UNDO with a count undoes the listener's own _.DELAY instead.
+;; In connect mode it also counts the edit, for mcp:undo.
 (defun mcp:edit (worker args / result message)
   (command "_.UNDO" "_Mark")
   (setq *mcp-pending-error* nil
@@ -15,12 +16,16 @@
       (exit)
     )
   )
+  (if *mcp-connected* (mcp:connect-count-edit 1))
   result
 )
 
 ;; _Back prompts only when no mark is left, and answering No keeps the drawing as it is.
+;; In the user's own drawing it goes no further back than this connection's edits, because
+;; _Back would also undo the user's work back to a mark of their own.
 (defun mcp:undo (steps / undone remaining)
-  (setq undone 0 remaining steps)
+  (setq undone 0
+        remaining (if *mcp-connected* (min steps (mcp:connect-edit-count)) steps))
   (while (> remaining 0)
     (command "_.UNDO" "_Back")
     (if (> (getvar "CMDACTIVE") 0)
@@ -32,6 +37,7 @@
             remaining (1- remaining))
     )
   )
+  (if *mcp-connected* (mcp:connect-count-edit (- undone)))
   (mcp:obj (list (cons "undone" undone) (cons "requested" steps)))
 )
 

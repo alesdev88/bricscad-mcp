@@ -52,8 +52,16 @@
       "description": "Start BricsCAD in its own window and connect to it. Refuses if that version is already running."
     },
     {
+      "name": "bricscad_connect",
+      "description": "Work in the drawing the user has open in their own BricsCAD, after they type MCPCONNECT there."
+    },
+    {
+      "name": "bricscad_disconnect",
+      "description": "Give the user's own BricsCAD its window back. It stays open with all drawings as they are."
+    },
+    {
       "name": "bricscad_stop",
-      "description": "Close the BricsCAD this server started. Refuses if drawings have unsaved changes."
+      "description": "Close the BricsCAD this server started, or disconnect from the user's own. Refuses if drawings have unsaved changes."
     },
     {
       "name": "bricscad_status",

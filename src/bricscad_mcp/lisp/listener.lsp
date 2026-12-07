@@ -6,6 +6,7 @@
 (setq *mcp-unchanged-polls* 0)
 (setq *mcp-last-alive* nil)
 (setq *mcp-pending-error* nil)
+(setq *mcp-connected* nil)
 
 (defun mcp:path (name) (strcat *mcp-dir* name))
 
@@ -121,23 +122,106 @@
 
 ;; ---- Loop ----
 
-(defun mcp:listen (directory / state)
-  (setq *mcp-dir* directory)
+;; The server's own copy: listens until told to stop, then quits if nothing would be lost.
+(defun mcp:listen (directory)
+  (setq *mcp-dir* directory
+        *mcp-connected* nil)
+  (mcp:loop)
+  (mcp:quit-if-safe)
+  (princ)
+)
+
+;; Runs requests until there is a reason to stop, and returns it: quit, quiet or idle.
+(defun mcp:loop (/ state names)
+  (setq *mcp-idle-polls* 0)
   (while (null state)
     (mcp:write-file (mcp:path "heartbeat") "beat")
     (cond
       ((findfile (mcp:path "quit.flag")) (setq state 'quit))
       ((mcp:server-quiet-p) (setq state 'quiet))
+      ((and *mcp-connected* (>= *mcp-idle-polls* *mcp-idle-limit*)) (setq state 'idle))
       (T
-       (foreach name (vl-sort (vl-directory-files *mcp-dir* "*.lsp" 1) '<)
-         (mcp:run-request name)
+       (setq names (vl-sort (vl-directory-files *mcp-dir* "*.lsp" 1) '<))
+       (if names
+         (progn
+           (foreach name names (mcp:run-request name))
+           (setq *mcp-idle-polls* 0)
+           (if *mcp-connected* (mcp:refresh))
+         )
+         (setq *mcp-idle-polls* (1+ *mcp-idle-polls*))
        )
-       (command "_.DELAY" 250)
+       (mcp:idle)
       )
     )
   )
-  (mcp:quit-if-safe)
-  (princ)
+  state
+)
+
+;; Waits between polls, about two a second either way. _.DELAY lets the window repaint, but each
+;; one is an undo step, so in the user's own drawing the loop sleeps instead.
+(defun mcp:idle ()
+  (if *mcp-connected* (sleep 500) (command "_.DELAY" 250))
+)
+
+(defun mcp:refresh ()
+  (vl-catch-all-apply 'vla-update (list (vlax-get-acad-object)))
+)
+
+;; ---- Connect mode: the user's own BricsCAD ----
+
+;; Started by MCPCONNECT, which the server's mcp-connect.lsp defines. It ends the loop on Esc,
+;; when the server asks, when the server goes quiet, or after about ten minutes without a
+;; request. It never closes a drawing or BricsCAD.
+(setq *mcp-idle-limit* 1200)
+
+(defun mcp:connect-listen (directory / state)
+  (setq *mcp-dir* directory
+        *mcp-connected* T
+        *mcp-connect-edits* nil
+        *mcp-unchanged-polls* 0
+        *mcp-last-alive* nil)
+  (mcp:connect-clear-queue)
+  (setq state (mcp:loop))
+  (mcp:connect-end)
+  state
+)
+
+;; Anything left here is from an earlier connection and must not run now.
+(defun mcp:connect-clear-queue ()
+  (foreach pattern '("*.lsp" "*.run" "*.json" "*.reply" "quit.flag" "discard.flag")
+    (foreach name (vl-directory-files *mcp-dir* pattern 1)
+      (vl-file-delete (mcp:path name))
+    )
+  )
+)
+
+;; No heartbeat tells the server at once that nobody is listening.
+(defun mcp:connect-end ()
+  (if *mcp-dir*
+    (progn
+      (vl-file-delete (mcp:path "heartbeat"))
+      (vl-file-delete (mcp:path "quit.flag"))
+    )
+  )
+  (setq *mcp-connected* nil)
+)
+
+;; Edits made in this connection, per document. bricscad_undo goes no further back than these,
+;; so it never undoes the user's own work.
+(defun mcp:connect-document () (strcat (getvar "DWGPREFIX") (getvar "DWGNAME")))
+
+(defun mcp:connect-count-edit (step / document entry)
+  (setq document (mcp:connect-document)
+        entry (assoc document *mcp-connect-edits*))
+  (if entry
+    (setq *mcp-connect-edits* (subst (cons document (+ (cdr entry) step)) entry *mcp-connect-edits*))
+    (setq *mcp-connect-edits* (cons (cons document (max 0 step)) *mcp-connect-edits*))
+  )
+)
+
+(defun mcp:connect-edit-count (/ entry)
+  (setq entry (assoc (mcp:connect-document) *mcp-connect-edits*))
+  (if entry (cdr entry) 0)
 )
 
 ;; Called on request and when the server has gone quiet, so no idle copy is left behind.

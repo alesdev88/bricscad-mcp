@@ -162,7 +162,7 @@ def test_start_refuses_when_that_version_is_already_running(session, fake):
 
 def test_status_before_start(session):
     assert session.status() == {
-        "running": False, "pid": None, "version": None, "heartbeat_age": None, "drawing": None,
+        "mode": None, "running": False, "pid": None, "version": None, "heartbeat_age": None, "drawing": None,
     }
 
 
