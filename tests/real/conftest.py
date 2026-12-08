@@ -79,6 +79,12 @@ def no_shared_session():
     _close_shared()
 
 
+@pytest.fixture(scope="module")
+def no_shared_session_in_module():
+    """For a module that starts its own BricsCAD once, for all its tests."""
+    _close_shared()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def close_bricscad_at_the_end():
     yield

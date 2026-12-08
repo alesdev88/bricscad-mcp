@@ -32,7 +32,8 @@ async def bricscad_undo(steps: int = 1, timeout: float = 30.0) -> dict[str, Any]
     """Undo the last edits to the current drawing. Returns how many steps were undone.
 
     One step is one successful edit tool call. Edits made through bricscad_run_lisp have no
-    step of their own, so they go back with the step before them.
+    step of their own, so they go back with the step before them. In the user's own BricsCAD
+    (bricscad_connect) it undoes only edits made since they typed MCPCONNECT, never their own work.
     steps: how many steps to undo, from 1 to 100. It stops at the oldest step.
     """
     return await _run(undo, steps, timeout)

@@ -174,7 +174,8 @@ report the total. Every tool carries MCP read-only or destructive annotations.
 5. The server does not permanently change BricsCAD settings. Any variable changed
    during a command is restored in the same request, and is restored on error too.
 6. `bricscad_start` always starts a new BricsCAD process and never attaches to one
-   already running. It refuses if that version is already running, because a second
+   already running. (Connect mode, added 07.12.2026, is the separate way to work in the
+   user's own BricsCAD; see below.) It refuses if that version is already running, because a second
    copy of a version does not start its listener. `bricscad_stop` stops only the
    process that server started, and refuses if it has unsaved changes unless
    `discard=true`. A failed start closes the copy it opened. If the server goes quiet,
@@ -232,8 +233,9 @@ reply is matched by id.
 
 ## Out of scope
 
-- Controlling a BricsCAD session the user is drawing in (a keystroke trigger could
-  be added later)
+- Controlling a BricsCAD session while the user draws in it. Connect mode (07.12.2026)
+  hands the window over instead: the user types `MCPCONNECT`, and Claude disconnects when its
+  drawing work is done.
 - Hidden-window operation, including the Windows-only `/Automation` switch
 - 3D modelling, BIM, BRX and BIMPYTHON
 - Windows COM
@@ -245,3 +247,31 @@ reply is matched by id.
 Phase 0 tests, then phases 1 to 4 in order. Each phase ends with its real-BricsCAD
 tests passing on macOS. Windows and Linux modules are written in phase 1 and stay
 experimental until the same tests pass on those platforms.
+
+## Connect mode (added 07.12.2026)
+
+Works in the drawing the user has open, without a second BricsCAD.
+
+- `bricscad_connect` writes `<state dir>/connect/`: `mcp-connect.lsp`, which defines
+  `MCPCONNECT`, a copy of the LISP in `lisp/`, and a fixed `queue/`. The user loads the file
+  once, or adds it to the APPLOAD Startup Suite. No BricsCAD setting is changed for them.
+- `MCPCONNECT` reloads the LISP and runs the same listener on that queue. It clears anything
+  left in the queue first. It ends on `quit.flag`, when the server goes quiet, after 120 idle
+  polls (about a minute), or on Esc where BricsCAD passes it through, and then deletes its
+  heartbeat. It never quits or closes anything.
+- The connection is a short hand-off. On macOS (V26.1, hand tests 08.12.2026) the window takes
+  no input, no repaint and no Esc while any LISP loop runs, so the tools tell Claude to call
+  `bricscad_disconnect` as soon as its drawing work is done, and the idle limit is one minute.
+- It waits with `_.DELAY`, as the server's own copy does. `(sleep)` leaves no undo step, but
+  after it the window took about a minute to catch up; after `_.DELAY` it was back at once. Each `_.DELAY`
+  is an undo step, which would bury Claude's edits under hundreds of empty steps, so an idle
+  stretch starts with `_.UNDO _Mark`, and `_.UNDO _Back` removes it again before the next
+  request and when the connection ends, Esc included (`command-s` there). Back undoes only
+  `_.DELAY` steps, because the user can run no command while the loop runs; a zoom or pan they
+  made meanwhile is restored with `_.ZOOM _C`. With UNDO Control None or One no marks are set.
+- `mcp:undo` goes back no further than the edits of the current connection, because `_Back`
+  would otherwise undo the user's own work back to their own mark.
+- One server owns the queue at a time (`connect/owner` holds its process id), because each
+  request clears earlier replies.
+- The listener counts as gone when it has no heartbeat, or one older than ten seconds while no
+  request is running.
