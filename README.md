@@ -121,7 +121,7 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_read_attributes` | Reads block attributes, such as title block contents |
 | `bricscad_find_text` | Searches TEXT, MTEXT, MULTILEADER, table cell and attribute text |
 | `bricscad_audit_report` | Empty layers, unused blocks, missing xrefs, raised entities, off-standard layer names |
-| `bricscad_create_entities` | Draws lines, polylines, circles, arcs, text, MTEXT, dimensions, hatches and block inserts |
+| `bricscad_create_entities` | Draws lines, polylines, circles, arcs, ellipses, splines, points, text, MTEXT, multileaders, linear, aligned, angular, radial and diameter dimensions, hatches, tables, wipeouts, revision clouds and block inserts |
 | `bricscad_modify_entities` | Moves, rotates, scales, or changes layer, color, linetype or text |
 | `bricscad_erase_entities` | Erases entities by handle |
 | `bricscad_set_layer` | Creates or changes a layer |

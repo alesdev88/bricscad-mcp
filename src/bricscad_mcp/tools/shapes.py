@@ -199,6 +199,149 @@ class Insert(Shape):
         ]
 
 
+class Ellipse(Shape):
+    type: Literal["ellipse"]
+    center: Point
+    major_radius: Positive
+    minor_radius: Positive
+    rotation: Number = 0.0
+    start_angle: Number = 0.0
+    end_angle: Number = 360.0
+
+    def to_wire(self) -> list[Any]:
+        """BricsCAD stores the major axis as a vector and the minor radius as a ratio of it.
+
+        Angles are parameters: degrees on the circle the ellipse is squashed from.
+        """
+        rotation, start, end = self.rotation, self.start_angle, self.end_angle
+        major, minor = self.major_radius, self.minor_radius
+        if minor > major:
+            major, minor = minor, major
+            rotation, start, end = rotation + 90, start - 90, end - 90
+        turn = math.radians(rotation)
+        axis = [major * math.cos(turn), major * math.sin(turn), 0.0]
+        sweep = (end - start) % 360 or 360
+        start_parameter = math.radians(start % 360)
+        return [
+            self.type, self.layer, point3(self.center), axis, minor / major,
+            start_parameter, start_parameter + math.radians(sweep),
+        ]
+
+
+class Spline(Shape):
+    type: Literal["spline"]
+    fit_points: Annotated[list[Point], Field(min_length=3)]
+
+    def to_wire(self) -> list[Any]:
+        return [self.type, self.layer, [value for point in self.fit_points for value in point3(point)]]
+
+
+class DrawingPoint(Shape):
+    type: Literal["point"]
+    position: Point
+
+    def to_wire(self) -> list[Any]:
+        return [self.type, self.layer, point3(self.position)]
+
+
+class Multileader(Shape):
+    type: Literal["multileader"]
+    points: Annotated[list[Point], Field(min_length=2)]
+    text: str
+
+    def to_wire(self) -> list[Any]:
+        flat = [value for point in self.points for value in point3(point)]
+        return [self.type, self.layer, flat, line_breaks(self.text)]
+
+
+class AngularDimension(Shape):
+    type: Literal["angular_dimension"]
+    center: Point
+    start: Point
+    end: Point
+    line_point: Point
+
+    def to_wire(self) -> list[Any]:
+        return [
+            "angular-dimension", self.layer, point3(self.center), point3(self.start), point3(self.end),
+            point3(self.line_point),
+        ]
+
+
+class RadialDimension(Shape):
+    type: Literal["radial_dimension", "diameter_dimension"]
+    center: Point
+    chord_point: Point
+    leader_length: Annotated[Number, Field(ge=0)] = 0.0
+
+    def to_wire(self) -> list[Any]:
+        center, chord = point3(self.center), point3(self.chord_point)
+        if center[:2] == chord[:2]:
+            raise ValueError("chord_point must lie on the circle, away from its center")
+        if self.type == "radial_dimension":
+            return ["radial-dimension", self.layer, center, chord, float(self.leader_length)]
+        far = [2 * c - p for c, p in zip(center, chord)]
+        return ["diameter-dimension", self.layer, chord, far, float(self.leader_length)]
+
+
+class Table(Shape):
+    type: Literal["table"]
+    position: Point
+    cells: Annotated[list[Annotated[list[str], Field(min_length=1)]], Field(min_length=1)]
+    row_height: Positive
+    column_width: Positive
+    text_height: Positive | None = None
+
+    def to_wire(self) -> list[Any]:
+        columns = max(len(row) for row in self.cells)
+        rows = [row + [""] * (columns - len(row)) for row in self.cells]
+        return [
+            self.type, self.layer, point3(self.position), len(rows), columns, float(self.row_height),
+            float(self.column_width), [[line_breaks(cell) for cell in row] for row in rows],
+            None if self.text_height is None else float(self.text_height),
+        ]
+
+
+class Wipeout(Shape):
+    type: Literal["wipeout"]
+    points: Annotated[list[Point2D], Field(min_length=3)]
+
+    def to_wire(self) -> list[Any]:
+        return [self.type, self.layer, [[float(x), float(y)] for x, y in self.points]]
+
+
+def signed_area(points: list[list[float]]) -> float:
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1])) / 2
+
+
+# An arc that bulges 110 degrees, as revision clouds are usually drawn.
+CLOUD_BULGE = math.tan(math.radians(110) / 4)
+
+
+class RevisionCloud(Shape):
+    type: Literal["revision_cloud"]
+    points: Annotated[list[Point2D], Field(min_length=3)]
+    arc_length: Positive
+
+    def to_wire(self) -> list[Any]:
+        """A revision cloud is a closed polyline of arcs that bulge outwards."""
+        corners = [[float(x), float(y)] for x, y in self.points]
+        area = signed_area(corners)
+        if area == 0:
+            raise ValueError("the points of a revision cloud must enclose an area")
+        # A positive bulge curves to the right of the direction of travel, outside an anticlockwise outline.
+        bulge = CLOUD_BULGE if area > 0 else -CLOUD_BULGE
+        vertices = []
+        for (x1, y1), (x2, y2) in zip(corners, corners[1:] + corners[:1]):
+            steps = max(1, round(math.hypot(x2 - x1, y2 - y1) / self.arc_length))
+            vertices += [[x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps] for i in range(steps)]
+        if len(vertices) > 4000:
+            raise ValueError("arc_length is too short for this cloud: it would need over 4000 arcs")
+        return ["polyline", self.layer, vertices, [bulge] * len(vertices), True, 0.0]
+
+
 Entity = Annotated[
-    Line | Polyline | Circle | Arc | Text | MText | Dimension | Hatch | Insert, Field(discriminator="type")
+    Line | Polyline | Circle | Arc | Text | MText | Dimension | Hatch | Insert | Ellipse | Spline | DrawingPoint
+    | Multileader | AngularDimension | RadialDimension | Table | Wipeout | RevisionCloud,
+    Field(discriminator="type"),
 ]
