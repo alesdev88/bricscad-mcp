@@ -132,6 +132,11 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_trim_entities` | Trims entities at cutting edges, or extends them to boundaries |
 | `bricscad_fillet_entities` | Joins two entities with an arc, or a sharp corner with radius 0 |
 | `bricscad_replace_text` | Finds and replaces text in TEXT, MTEXT, MULTILEADER, tables and attributes, with a dry run |
+| `bricscad_define_block` | Makes or redefines a block from entities, and replaces them with an insert, keeps them or erases them |
+| `bricscad_explode_entities` | Explodes inserts, polylines, dimensions and other compound entities one level |
+| `bricscad_rename` | Renames a block, layer, linetype, text style or dimension style |
+| `bricscad_purge` | Removes unused blocks (nested ones too), layers, linetypes, text styles and dimension styles, with a dry run |
+| `bricscad_get_block_properties` / `bricscad_set_block_properties` | Reads or sets dynamic block properties, such as a visibility state or a distance |
 | `bricscad_undo` | Undoes edit tool calls, one step each |
 | `bricscad_save_drawing` | Saves to a new path, or over the open file with `overwrite=true` |
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
@@ -236,6 +241,11 @@ It is a short hand-off, not working side by side:
 - PDFs are plotted with `Print As PDF.pc3` only. Paper sizes go by BricsCAD's own name, such as
   `ISO A3 (297.00 x 420.00 MM)`; an unknown name is reported, not guessed.
 - Previews are the size of the BricsCAD window, and the model shows on black, as on screen.
+- Dynamic block properties have not been tested on a real dynamic block yet: no BricsCAD test can make
+  one. They are refused on V25, which crashed reading arrays of objects elsewhere. BricsCAD's own
+  parametric blocks keep their parameters out of reach of LISP and show no properties.
+- Wipeouts go only on the current layout, and a block is made only from entities on the current layout.
+- Ordinate dimensions can't be drawn: BricsCAD's LISP on macOS has no call for them.
 
 ## Development
 
