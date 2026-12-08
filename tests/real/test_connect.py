@@ -15,15 +15,20 @@ from bricscad_mcp.lispgen import lisp_path
 from bricscad_mcp.platforms import get_platform, select_installation
 from bricscad_mcp.platforms.base import is_alive, terminate
 from bricscad_mcp.session import CONNECTED, Session
-from bricscad_mcp.tools import edit
+from bricscad_mcp.tools import edit, selection
 from real.helpers import entity_count, wait_until
 
 pytestmark = pytest.mark.bricscad
 
+# Before each MCPCONNECT the user selects their own line, unless something is selected already.
 USER_SCRIPT = """(command "_.UNDO" "_Mark")
 (command "_.LINE" '(0 0) '(5 5) "")
+(setq test:own-line (entlast))
 (load {loader})
-(repeat 50 (c:MCPCONNECT) (sleep 2000))
+(repeat 50
+  (if (null (ssget "_I")) (sssetfirst nil (ssadd test:own-line)))
+  (c:MCPCONNECT)
+  (sleep 2000))
 """
 
 LINE = {"type": "line", "start": [10, 0], "end": [11, 1]}
@@ -128,3 +133,19 @@ def test_an_idle_minute_hands_the_window_back(user_bricscad, connected):
     connected.bridge.send("(setq *mcp-idle-limit* 4)")
     assert wait_until(lambda: connected.bridge.heartbeat_age() is None, timeout=30)
     assert is_alive(pid)
+
+
+def test_the_users_selection_is_kept(connected):
+    result = selection.user_selection(connected.bridge)
+    assert result["connected"] is True
+    assert [item["type"] for item in result["items"]] == ["LINE"]
+    assert result["items"][0]["bbox"][0][:2] == [0, 0]
+
+
+def test_entities_chosen_by_claude_are_selected_when_handed_back(user_bricscad, connected):
+    handle = edit.create_entities(connected.bridge, [LINE])["created"][0]["handle"]
+    assert selection.select_on_disconnect(connected.bridge, [handle]) == {"will_select": 1}
+    connected.disconnect()
+    # The user script keeps a selection it finds, and types MCPCONNECT again.
+    assert connected.connect(wait_seconds=30)["connected"] is True
+    assert [item["handle"] for item in selection.user_selection(connected.bridge)["items"]] == [handle]

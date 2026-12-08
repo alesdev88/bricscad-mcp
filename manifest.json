@@ -228,6 +228,14 @@
       "description": "Set the drawing's title, author and custom properties (DWGPROPS)."
     },
     {
+      "name": "bricscad_get_selection",
+      "description": "Return what the user had selected when they typed MCPCONNECT."
+    },
+    {
+      "name": "bricscad_select_on_disconnect",
+      "description": "Have entities selected in the user's BricsCAD when it is handed back."
+    },
+    {
       "name": "bricscad_create_entities",
       "description": "Draw entities and return their handles. Draws all of them or none, as one undo step."
     },

@@ -124,3 +124,19 @@ async def test_set_drawing_properties(started, fake):
 
 async def test_set_drawing_properties_needs_a_change(started, fake):
     await refused(started, fake, "bricscad_set_drawing_properties", {})
+
+
+async def test_get_selection(started, fake):
+    fake.responses["mcp:user-selection"] = {"connected": False, "count": 0, "items": [], "gone": []}
+    result = await started.call_tool("bricscad_get_selection", {})
+    assert fake.requests[-1] == "(mcp:user-selection)" and result.structured_content["count"] == 0
+
+
+async def test_select_on_disconnect_normalises_handles(started, fake):
+    fake.responses["mcp:select-on-exit"] = {"will_select": 1}
+    await started.call_tool("bricscad_select_on_disconnect", {"handles": ["01a"]})
+    assert fake.requests[-1] == '(mcp:select-on-exit (list "1A"))'
+
+
+async def test_select_on_disconnect_refuses_bad_handles(started, fake):
+    await refused(started, fake, "bricscad_select_on_disconnect", {"handles": []})

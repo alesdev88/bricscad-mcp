@@ -14,7 +14,8 @@ mcp = MCPServer(
         "Controls one BricsCAD through a LISP listener. Call bricscad_start to open a copy of its own, "
         "or bricscad_connect to work in the drawing the user has open in their BricsCAD. "
         "The window is occupied while the listener runs: after working in the user's own "
-        "BricsCAD, call bricscad_disconnect as soon as the drawing work is done."
+        "BricsCAD, call bricscad_disconnect as soon as the drawing work is done. "
+        "bricscad_get_selection returns what the user selected before typing MCPCONNECT."
     ),
 )
 
@@ -50,4 +51,4 @@ def main() -> None:
     mcp.run("stdio")
 
 
-from .tools import audit, batch, blocks, construct, core, drawing, edit, export, quantities, read, sheets, text  # noqa: E402,F401  (registers the tools)
+from .tools import audit, batch, blocks, construct, core, drawing, edit, export, quantities, read, selection, sheets, text  # noqa: E402,F401  (registers the tools)

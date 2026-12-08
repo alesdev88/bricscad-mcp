@@ -145,6 +145,8 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_page_setups` | Lists named page setups, applies one to sheets, or imports one from another drawing, such as a template |
 | `bricscad_xref` | Attaches, overlays, detaches, reloads, unloads, repaths or binds an external reference |
 | `bricscad_get_drawing_properties` / `bricscad_set_drawing_properties` | Reads or sets title, author, keywords, comments and custom properties (DWGPROPS) |
+| `bricscad_get_selection` | In your own BricsCAD, returns what you had selected when you typed `MCPCONNECT` |
+| `bricscad_select_on_disconnect` | In your own BricsCAD, has entities selected when the window is handed back, so you see what changed |
 | `bricscad_undo` | Undoes edit tool calls, one step each |
 | `bricscad_save_drawing` | Saves to a new path, or over the open file with `overwrite=true` |
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
@@ -166,7 +168,8 @@ it work in the drawing you have open instead:
    `(load "/Users/you/Library/Application Support/bricscad-mcp/connect/mcp-connect.lsp")`.
    It adds the `MCPCONNECT` command. To have that command every time, add the same file to the
    Startup Suite in `APPLOAD`.
-2. Type `MCPCONNECT` in the drawing Claude should work in, when Claude asks for it.
+2. Type `MCPCONNECT` in the drawing Claude should work in, when Claude asks for it. Select what
+   Claude should work on first, if anything: Claude sees that selection.
 3. Claude does its drawing work and disconnects as soon as it is done. Then the window is yours
    again, and you see the result.
 
