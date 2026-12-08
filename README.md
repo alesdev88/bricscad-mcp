@@ -158,6 +158,23 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 List tools take `limit` and `offset` and report `total`. The default limit is 200 and the maximum
 is 2000.
 
+## Prompts and resources
+
+Clients that show MCP prompts, such as Claude Desktop, offer these as ready-made requests:
+
+| Prompt | What it does |
+|---|---|
+| `title_block_revision` | Sets a new revision in the title block, in the current drawing or a folder of sheets |
+| `pre_issue_check` | Audits the current drawing before issue and lists what to fix, changing nothing |
+| `room_areas` | Measures rooms drawn as closed polylines or hatches on a layer |
+| `door_window_schedule` | Counts doors, windows or other blocks with their attribute values |
+| `compare_revisions` | Reports what changed since an earlier revision |
+| `work_in_my_drawing` | Does a task in your own open drawing, then hands the window back |
+| `plot_set` | Plots every sheet of every drawing in a folder to PDF |
+
+Resources give read-only views of the current drawing: `bricscad://status`, `bricscad://drawing`,
+`bricscad://drawing/layers`, `/blocks`, `/layouts` and `/xrefs`, and `bricscad://entity/{handle}`.
+
 ## Working in your own BricsCAD
 
 By default the server opens a BricsCAD of its own, so edits go to a copy of your file. To have
