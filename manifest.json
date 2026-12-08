@@ -57,7 +57,7 @@
     },
     {
       "name": "bricscad_disconnect",
-      "description": "Give the user's own BricsCAD its window back. It stays open with all drawings as they are."
+      "description": "Give the user's own BricsCAD its window back. Call it as soon as the drawing work is done."
     },
     {
       "name": "bricscad_stop",

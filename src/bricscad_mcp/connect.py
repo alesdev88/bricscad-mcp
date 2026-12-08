@@ -1,7 +1,7 @@
 """The fixed folder through which this server works in the user's own BricsCAD.
 
 The user loads `mcp-connect.lsp` once and types MCPCONNECT. That runs the same listener as
-the server's own copy, on `queue/`, until Esc. The LISP is copied here, so the command keeps
+the server's own copy, on `queue/`, until Claude is done. The LISP is copied here, so the command keeps
 working after the package moves, and MCPCONNECT reloads it each time, so it stays current.
 """
 
@@ -85,7 +85,7 @@ def _loader(folder: Path) -> str:
     return f""";; BricsCAD MCP. Loading this file adds the MCPCONNECT command. The server rewrites it.
 (setq *mcp-connect-root* {root})
 
-;; Lets Claude work in the current drawing until Esc. BricsCAD stays yours: nothing is closed.
+;; Lets Claude work in the current drawing until it is done. BricsCAD stays yours: nothing is closed.
 (defun c:MCPCONNECT (/ *error* state)
   (defun *error* (message)
     (if mcp:connect-end (mcp:connect-end))
@@ -93,13 +93,13 @@ def _loader(folder: Path) -> str:
     (princ)
   )
   (load (strcat *mcp-connect-root* "lisp/load-all.lsp"))
-  (princ "\\nMCP connected: Claude can work in this drawing now. Press Esc to take control back.")
+  (princ "\\nMCP connected: Claude is working in this drawing. BricsCAD is busy until Claude is done, or a minute after its last request.")
   (setq state (mcp:connect-listen (strcat *mcp-connect-root* "queue/")))
   (princ
     (cond
       ((= state 'quit) "\\nMCP disconnected by Claude. You have control again.")
       ((= state 'quiet) "\\nMCP disconnected: the MCP server stopped answering.")
-      ((= state 'idle) "\\nMCP disconnected after ten minutes without a request. Type MCPCONNECT to connect again.")
+      ((= state 'idle) "\\nMCP disconnected after a minute without a request. Type MCPCONNECT to connect again.")
       (T "\\nMCP disconnected.")
     )
   )

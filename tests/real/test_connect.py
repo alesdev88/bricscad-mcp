@@ -1,7 +1,8 @@
 """Connect mode against a real BricsCAD that stands in for the user's own.
 
 Its startup script plays the user: it draws a line after an undo mark of its own, then types
-MCPCONNECT, and types it again each time the listener stops. Esc can only be tested by hand.
+MCPCONNECT, and types it again each time the listener stops. Esc can only be tested by hand,
+and on macOS it does not reach the listener.
 """
 
 import time
@@ -85,6 +86,17 @@ def test_idle_polls_leave_no_undo_steps(connected):
     assert gone is True
 
 
+def test_after_disconnect_the_next_undo_step_is_the_last_edit(user_bricscad, connected):
+    handle = edit.create_entities(connected.bridge, [LINE])["created"][0]["handle"]
+    time.sleep(3)  # idle polls, each a _.DELAY
+    connected.disconnect()
+    # Its script types MCPCONNECT again two seconds later.
+    assert connected.connect(wait_seconds=30)["connected"] is True
+    time.sleep(3)
+    gone = connected.bridge.send(f'(progn (command "_.U") (null (entget (handent "{handle}"))))')
+    assert gone is True
+
+
 def test_disconnect_closes_nothing(user_bricscad, connected):
     _, _, pid = user_bricscad
     result = connected.disconnect()
@@ -110,8 +122,9 @@ def test_quiet_server_hands_the_window_back_and_closes_nothing(user_bricscad, co
     assert is_alive(pid)
 
 
-def test_ten_idle_minutes_hand_the_window_back(user_bricscad, connected):
+def test_an_idle_minute_hands_the_window_back(user_bricscad, connected):
     _, _, pid = user_bricscad
+    assert connected.bridge.send("*mcp-idle-limit*") == 120  # about a minute
     connected.bridge.send("(setq *mcp-idle-limit* 4)")
     assert wait_until(lambda: connected.bridge.heartbeat_age() is None, timeout=30)
     assert is_alive(pid)

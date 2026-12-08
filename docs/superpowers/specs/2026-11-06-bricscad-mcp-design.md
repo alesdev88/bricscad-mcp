@@ -234,7 +234,8 @@ reply is matched by id.
 ## Out of scope
 
 - Controlling a BricsCAD session while the user draws in it. Connect mode (07.12.2026)
-  hands the window over instead: the user types `MCPCONNECT`, and Esc takes it back.
+  hands the window over instead: the user types `MCPCONNECT`, and Claude disconnects when its
+  drawing work is done.
 - Hidden-window operation, including the Windows-only `/Automation` switch
 - 3D modelling, BIM, BRX and BIMPYTHON
 - Windows COM
@@ -255,12 +256,19 @@ Works in the drawing the user has open, without a second BricsCAD.
   `MCPCONNECT`, a copy of the LISP in `lisp/`, and a fixed `queue/`. The user loads the file
   once, or adds it to the APPLOAD Startup Suite. No BricsCAD setting is changed for them.
 - `MCPCONNECT` reloads the LISP and runs the same listener on that queue. It clears anything
-  left in the queue first. It ends on Esc, on `quit.flag`, when the server goes quiet, or after
-  1200 idle polls (about ten minutes), and then deletes its heartbeat. It never quits or closes
-  anything.
-- It waits with `(sleep 500)`, not `_.DELAY`: each `_.DELAY` is an undo step, which in the
-  user's drawing would bury Claude's edits under hundreds of empty steps. Measured on V26.1:
-  `sleep` leaves no undo step, and `'_.DELAY` (transparent) does.
+  left in the queue first. It ends on `quit.flag`, when the server goes quiet, after 120 idle
+  polls (about a minute), or on Esc where BricsCAD passes it through, and then deletes its
+  heartbeat. It never quits or closes anything.
+- The connection is a short hand-off. On macOS (V26.1, hand tests 08.12.2026) the window takes
+  no input, no repaint and no Esc while any LISP loop runs, so the tools tell Claude to call
+  `bricscad_disconnect` as soon as its drawing work is done, and the idle limit is one minute.
+- It waits with `_.DELAY`, as the server's own copy does. `(sleep)` leaves no undo step, but
+  after it the window took about a minute to catch up; after `_.DELAY` it was back at once. Each `_.DELAY`
+  is an undo step, which would bury Claude's edits under hundreds of empty steps, so an idle
+  stretch starts with `_.UNDO _Mark`, and `_.UNDO _Back` removes it again before the next
+  request and when the connection ends, Esc included (`command-s` there). Back undoes only
+  `_.DELAY` steps, because the user can run no command while the loop runs; a zoom or pan they
+  made meanwhile is restored with `_.ZOOM _C`. With UNDO Control None or One no marks are set.
 - `mcp:undo` goes back no further than the edits of the current connection, because `_Back`
   would otherwise undo the user's own work back to their own mark.
 - One server owns the queue at a time (`connect/owner` holds its process id), because each

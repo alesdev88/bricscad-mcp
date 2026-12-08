@@ -144,6 +144,7 @@
        (setq names (vl-sort (vl-directory-files *mcp-dir* "*.lsp" 1) '<))
        (if names
          (progn
+           (if *mcp-connected* (mcp:connect-tidy))
            (foreach name names (mcp:run-request name))
            (setq *mcp-idle-polls* 0)
            (if *mcp-connected* (mcp:refresh))
@@ -157,10 +158,13 @@
   state
 )
 
-;; Waits between polls, about two a second either way. _.DELAY lets the window repaint, but each
-;; one is an undo step, so in the user's own drawing the loop sleeps instead.
+;; Waits between polls, about two a second. On macOS the window takes no input and no Esc while
+;; the loop runs, whichever wait it uses; after (sleep) it took about a minute to catch up, after
+;; _.DELAY it was back at once (hand tests, V26.1, 08.12.2026). Each _.DELAY is an undo step, so
+;; in the user's own drawing an idle stretch starts with a mark, and mcp:connect-tidy removes it.
 (defun mcp:idle ()
-  (if *mcp-connected* (sleep 500) (command "_.DELAY" 250))
+  (if *mcp-connected* (mcp:connect-mark-idle))
+  (command "_.DELAY" 250)
 )
 
 (defun mcp:refresh ()
@@ -169,15 +173,17 @@
 
 ;; ---- Connect mode: the user's own BricsCAD ----
 
-;; Started by MCPCONNECT, which the server's mcp-connect.lsp defines. It ends the loop on Esc,
-;; when the server asks, when the server goes quiet, or after about ten minutes without a
-;; request. It never closes a drawing or BricsCAD.
-(setq *mcp-idle-limit* 1200)
+;; Started by MCPCONNECT, which the server's mcp-connect.lsp defines. It ends the loop when the
+;; server asks, when the server goes quiet, after about a minute without a request, or on Esc
+;; where BricsCAD passes it through (not on macOS). The user cannot use the window meanwhile, so
+;; the connection is a short hand-off. It never closes a drawing or BricsCAD.
+(setq *mcp-idle-limit* 120)
 
 (defun mcp:connect-listen (directory / state)
   (setq *mcp-dir* directory
         *mcp-connected* T
         *mcp-connect-edits* nil
+        *mcp-idle-mark* nil
         *mcp-unchanged-polls* 0
         *mcp-last-alive* nil)
   (mcp:connect-clear-queue)
@@ -195,8 +201,51 @@
   )
 )
 
+;; ---- Connect mode: keeping the user's undo history clean ----
+
+;; Undo marks work only with full undo on: not with UNDO Control None or One.
+(defun mcp:undo-marks-p (/ control)
+  (setq control (getvar "UNDOCTL"))
+  (and (= (logand control 1) 1) (= (logand control 2) 0))
+)
+
+;; The document the idle mark is in. It is set before the first _.DELAY of an idle stretch.
+(setq *mcp-idle-mark* nil)
+
+(defun mcp:connect-mark-idle ()
+  (if (and (null *mcp-idle-mark*) (mcp:undo-marks-p))
+    (progn
+      (mcp:command-safe '("_.UNDO" "_Mark"))
+      (setq *mcp-idle-mark* (mcp:connect-document))
+    )
+  )
+)
+
+;; Undoes back to the idle mark, which takes away only _.DELAY steps: the user can run no other
+;; command while the loop runs. A zoom or pan they made meanwhile is undone too, so the view
+;; they left is put back. Runs before each request and when the connection ends, Esc included.
+(defun mcp:connect-tidy (/ center height)
+  (if (and *mcp-idle-mark* (= *mcp-idle-mark* (mcp:connect-document)))
+    (progn
+      (setq center (getvar "VIEWCTR")
+            height (getvar "VIEWSIZE"))
+      (mcp:command-safe '("_.UNDO" "_Back"))
+      (if (not (and (equal center (getvar "VIEWCTR") 1e-9) (equal height (getvar "VIEWSIZE") 1e-9)))
+        (mcp:command-safe (list "_.ZOOM" "_C" center height))
+      )
+    )
+  )
+  (setq *mcp-idle-mark* nil)
+)
+
+;; command-s also works in an *error* handler, after Esc, where command may not.
+(defun mcp:command-safe (arguments)
+  (if command-s (apply 'command-s arguments) (apply 'command arguments))
+)
+
 ;; No heartbeat tells the server at once that nobody is listening.
 (defun mcp:connect-end ()
+  (mcp:connect-tidy)
   (if *mcp-dir*
     (progn
       (vl-file-delete (mcp:path "heartbeat"))

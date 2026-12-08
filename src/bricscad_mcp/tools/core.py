@@ -26,9 +26,10 @@ async def bricscad_start(version: str | None = None) -> dict[str, Any]:
 async def bricscad_connect(wait_seconds: float = 3.0) -> dict[str, Any]:
     """Work in the BricsCAD the user already has open, in their current drawing, instead of a copy.
 
-    The user types MCPCONNECT in BricsCAD to hand it over, and Esc to take it back. If it is not
-    listening yet, the result says what they should type. Once they have, call this again or any
-    other tool. Their window is occupied while connected. Changes land in their open drawing as
+    The user types MCPCONNECT in BricsCAD to hand it over. If it is not listening yet, the result
+    says what they should type. Once they have, call this again or any other tool. They cannot use
+    BricsCAD while connected, so call bricscad_disconnect as soon as the drawing work is done; it
+    also lets go by itself after a minute without a request. Changes land in their open drawing as
     undo steps and are not saved unless asked.
 
     wait_seconds: how long to wait for BricsCAD to start listening.
@@ -38,7 +39,10 @@ async def bricscad_connect(wait_seconds: float = 3.0) -> dict[str, Any]:
 
 @mcp.tool(annotations=CHANGES_STATE)
 async def bricscad_disconnect() -> dict[str, Any]:
-    """Give the user's own BricsCAD its window back. It stays open with all drawings as they are."""
+    """Give the user's own BricsCAD its window back. Call it as soon as the drawing work is done.
+
+    BricsCAD stays open with all drawings as they are.
+    """
     return await in_thread(session().disconnect)
 
 

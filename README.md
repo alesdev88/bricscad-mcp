@@ -147,18 +147,21 @@ it work in the drawing you have open instead:
    `(load "/Users/you/Library/Application Support/bricscad-mcp/connect/mcp-connect.lsp")`.
    It adds the `MCPCONNECT` command. To have that command every time, add the same file to the
    Startup Suite in `APPLOAD`.
-2. Type `MCPCONNECT` in the drawing Claude should work in.
-3. When you want the window back, press Esc, or ask Claude to disconnect.
+2. Type `MCPCONNECT` in the drawing Claude should work in, when Claude asks for it.
+3. Claude does its drawing work and disconnects as soon as it is done. Then the window is yours
+   again, and you see the result.
 
-While connected:
+It is a short hand-off, not working side by side:
 
-- The window is occupied, as with the server's own copy: you can't draw until you take it back.
+- BricsCAD is busy while connected, as the server's own copy is: the window doesn't repaint or
+  take input, and on macOS not even Esc. Edits show once Claude disconnects.
 - Edits land in your open drawing and are not saved unless you ask. Each edit tool call is one
-  undo step, so after you take the window back, `U` takes Claude's edits back one at a time.
+  undo step, so afterwards `U` takes Claude's edits back one at a time.
 - `bricscad_undo` undoes only Claude's edits since you typed `MCPCONNECT`, never your own work.
 - Nothing is ever closed: `bricscad_stop` and `bricscad_disconnect` only give the window back.
-- It also gives the window back by itself after ten minutes without a request, and about two
-  minutes after the Claude session ends.
+- It also gives the window back by itself after a minute without a request, and about two
+  minutes after the Claude session ends. If Claude needs it again, it asks you to type
+  `MCPCONNECT` again.
 - One Claude session can be connected at a time.
 - It works with the version you have open, so the one-copy-per-version rule below doesn't apply.
 

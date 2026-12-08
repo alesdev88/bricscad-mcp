@@ -153,8 +153,8 @@ class Session:
             if not self._listener_alive():
                 self._end_connection()
                 raise NotRunning(
-                    "Your BricsCAD is no longer listening: Esc was pressed, it waited ten minutes "
-                    "without a request, or it closed. Ask the user to type MCPCONNECT in BricsCAD, "
+                    "Your BricsCAD is no longer listening: a minute passed without a request, Esc was "
+                    "pressed, or it closed. Ask the user to type MCPCONNECT in BricsCAD, "
                     "then call bricscad_connect."
                 )
             return self._bridge
@@ -264,8 +264,10 @@ class Session:
             "connected": True,
             "drawing": drawing,
             "note": (
-                "Working in the user's own BricsCAD. Its window is occupied until bricscad_disconnect "
-                "or Esc. Each edit is one undo step there, and nothing is saved unless asked."
+                "Working in the user's own BricsCAD. They cannot use it while connected, so call "
+                "bricscad_disconnect as soon as this task's drawing work is done. It also lets go "
+                "after a minute without a request. Each edit is one undo step there, and nothing is "
+                "saved unless asked."
             ),
         }
 

@@ -13,7 +13,8 @@ mcp = MCPServer(
     instructions=(
         "Controls one BricsCAD through a LISP listener. Call bricscad_start to open a copy of its own, "
         "or bricscad_connect to work in the drawing the user has open in their BricsCAD. "
-        "The window is occupied while the listener runs."
+        "The window is occupied while the listener runs: after working in the user's own "
+        "BricsCAD, call bricscad_disconnect as soon as the drawing work is done."
     ),
 )
 
