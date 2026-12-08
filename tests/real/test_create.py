@@ -117,6 +117,9 @@ def test_hatch_leaves_only_the_hatch(real_session, blank):
     assert entity_count(real_session) == 1 and item["type"] == "HATCH"
     assert dxf_value(real_session, item["handle"], 2) == "ANSI31" and dxf_value(real_session, item["handle"], 41) == 2.0
     assert dxf_value(real_session, item["handle"], 52) == pytest.approx(math.pi / 4)
+    assert dxf_value(real_session, item["handle"], 91) == 1  # V25 once kept no boundary loop
+    area = real_session.bridge.send(f"(vla-get-area (vlax-ename->vla-object (handent \"{item['handle']}\")))")
+    assert area == pytest.approx(100)
 
 
 def test_a_solid_hatch_is_the_default(real_session, blank):
@@ -163,6 +166,12 @@ def test_an_unknown_attribute_tag_leaves_nothing(real_session, blank):
 )
 def test_dimensions_and_hatches_land_on_the_layout(real_session, blank, item):
     edit.set_layer(real_session.bridge, "A")
+    if item["type"] == "hatch" and int(real_session.bridge.send('(getvar "_VERNUM")').split(".")[0]) < 26:
+        # V25 hatches through the HATCH command, which works only on the current layout.
+        with pytest.raises(LispError, match="current layout"):
+            make(real_session, {**item, "layer": "A"}, layout="Layout1")
+        assert entity_count(real_session) == 0
+        return
     created = make(real_session, {**item, "layer": "A"}, layout="Layout1")["created"][0]
     assert created["layout"] == "Layout1" and created["layer"] == "A"
 

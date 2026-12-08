@@ -382,8 +382,37 @@
     )
   )
   (vla-evaluate hatch)
+  ;; BricsCAD V25 accepts the loop but keeps none, which leaves an empty hatch.
+  (if (= (vla-get-numberofloops hatch) 0)
+    (progn
+      (vla-delete hatch)
+      (setq hatch (mcp:command-hatch boundary layout pattern scale angle))
+    )
+  )
   (entdel boundary)
   (mcp:finish-object hatch layer)
+)
+
+;; -HATCH works only in the current space. HPASSOC 0 keeps it from tying itself to the
+;; boundary, which is erased next. A solid fill asks no scale or angle; the angle is degrees.
+(defun mcp:command-hatch (boundary layout pattern scale angle / associate last made)
+  (if (not (mcp:same-name-p layout (getvar "CTAB")))
+    (mcp:fail (strcat "On this BricsCAD a hatch goes only on the current layout, " (getvar "CTAB") "."))
+  )
+  (setq associate (getvar "HPASSOC")
+        last (entlast))
+  (setvar "HPASSOC" 0)
+  (command "_.-HATCH" "_P" pattern)
+  (if (/= (strcase pattern) "SOLID") (command scale (* angle (/ 180.0 pi))))
+  (command "_S" boundary "" "")
+  (mcp:cancel-command)
+  (setvar "HPASSOC" associate)
+  (setq made (mcp:entities-after last))
+  (if (or (/= (length made) 1) (/= (mcp:group 0 (entget (car made))) "HATCH")
+          (= (vla-get-numberofloops (vlax-ename->vla-object (car made))) 0))
+    (mcp:fail "BricsCAD could not make the hatch.")
+  )
+  (vlax-ename->vla-object (car made))
 )
 
 (defun mcp:make-insert (layer layout block position scale rotation attributes / object)
