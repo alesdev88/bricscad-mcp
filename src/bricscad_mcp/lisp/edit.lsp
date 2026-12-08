@@ -89,12 +89,14 @@
   )
 )
 
-(defun mcp:ensure-linetype (name / loaded)
+;; The table collections (Layers, Linetypes, Blocks) cannot Add or Load on BricsCAD V25:
+;; they come back as a plain IAcadObject. Commands and entmake work on every version.
+(defun mcp:ensure-linetype (name)
   (if (not (tblsearch "LTYPE" name))
     (progn
-      (setq loaded
-        (vl-catch-all-apply 'vla-load (list (vla-get-linetypes (mcp:active-document)) name "iso.lin")))
-      (if (vl-catch-all-error-p loaded)
+      (command "_.-LINETYPE" "_Load" name "iso.lin" "")
+      (while (> (getvar "CMDACTIVE") 0) (command))
+      (if (not (tblsearch "LTYPE" name))
         (mcp:fail (strcat "Linetype " name " is not in this drawing or in iso.lin."))
       )
     )
@@ -122,7 +124,13 @@
 (defun mcp:set-layer-now (name new-name color linetype on frozen locked / created layer)
   (setq created (null (tblsearch "LAYER" name)))
   (if (and created new-name) (mcp:require-layer name))
-  (setq layer (vla-add (vla-get-layers (mcp:active-document)) name))
+  (if (and created
+           (not (entmake
+                  (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
+                        (cons 2 name) '(70 . 0) '(62 . 7) '(6 . "Continuous")))))
+    (mcp:fail (strcat "BricsCAD could not create layer " name "."))
+  )
+  (setq layer (vlax-ename->vla-object (tblobjname "LAYER" name)))
   (if color (vla-put-color layer color))
   (if linetype
     (progn
@@ -185,8 +193,10 @@
 ;; ---- Attributes ----
 
 ;; pairs is a list of (tag text). Sets every attribute with that tag and returns how many.
+;; The attributes come from the ATTRIB entities after the insert (mcp:insert-attributes in
+;; read.lsp), not from the COM attribute array: turning that into a list crashes BricsCAD V25.
 (defun mcp:apply-attribute-values (object pairs / attributes count matched)
-  (setq attributes (vlax-invoke object 'GetAttributes)
+  (setq attributes (mapcar 'vlax-ename->vla-object (mcp:insert-attributes (vlax-vla-object->ename object)))
         count 0)
   (foreach pair pairs
     (setq matched nil)
