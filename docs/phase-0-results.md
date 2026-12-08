@@ -257,6 +257,18 @@ Probed on V26.1.6 Lite on macOS; the part 1 real tests also pass on V25.2.9.
 | `vla-get-area` works on closed polylines, circles, ellipses, splines and hatches; `vlax-curve-getdistatparam` at the end parameter gives a curve's length | Quantities use them |
 | After `mcp:batch-file` opens and closes another drawing, the drawing that was current is current again (V26 and V25) | Compare reports the current drawing afterwards anyway |
 
+## Found while planning the tool expansion, part 5, 08.12.2026
+
+| Behaviour | Consequence |
+|---|---|
+| `LAYOUT` with New, Copy, Rename and Delete, and `CTAB`, work | Layout actions run the command and check `layoutlist` after |
+| `vla-addpviewport` on a sheet's block, then `CustomScale`, `Target` and `DisplayLocked`, work. The model point at the middle is the target (17) plus the view center (12) | A view center is set as the target with 12 at zero |
+| On a sheet that was never current, the first viewport added gets number 1 (group 69), the number of a sheet's own viewport. Making the sheet current once adds its own viewport (1) and a default one (2) | Adding a viewport opens such a sheet once and erases the default viewport |
+| `vla-add` on the plot configurations returns a plain `IAcadObject` on V26 and fails on V25; `entmakex` of a PLOTSETTINGS object plus `dictadd` works on both. `vla-copyfrom` of a layout from `vla-item` works on both | Page setups are applied with `vla-copyfrom` |
+| `-PSETUPIN <path> <name>` imports a page setup | Import checks the name is there afterwards |
+| `-XREF` Attach and Overlay take path, point, X scale, Y scale, rotation. Path to a missing file is refused and leaves the command waiting. Reload, Unload, Detach and Bind take the name | Each action is checked against the BLOCK table afterwards |
+| `vla-get-summaryinfo` and its fields work on V26. On V25 reading them ends BricsCAD | Drawing properties are refused on V25 |
+
 ## Open points
 
 - `FILEDIA` read `0` at the start of every `-b` run. Whether that is the user's stored value or

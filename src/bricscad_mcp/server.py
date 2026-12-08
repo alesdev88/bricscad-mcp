@@ -50,4 +50,4 @@ def main() -> None:
     mcp.run("stdio")
 
 
-from .tools import audit, batch, blocks, construct, core, drawing, edit, export, quantities, read, text  # noqa: E402,F401  (registers the tools)
+from .tools import audit, batch, blocks, construct, core, drawing, edit, export, quantities, read, sheets, text  # noqa: E402,F401  (registers the tools)
