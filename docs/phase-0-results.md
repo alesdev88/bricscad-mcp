@@ -249,6 +249,14 @@ Probed on V26.1.6 Lite on macOS; the part 1 real tests also pass on V25.2.9.
 | The COM `Explode` method works on V26, but on V25 turning its result into a list ends BricsCAD. The `EXPLODE` command with one entity works on both | Explode runs the command |
 | BricsCAD's parametric blocks (`Blocks2D/... - parametric.dwg`) report `IsDynamicBlock` false and no properties. `BPARAMETER` cannot be driven from LISP, and no bundled drawing holds an AutoCAD dynamic block | Dynamic block properties are untested on a real dynamic block, and refused on V25 |
 
+## Found while planning the tool expansion, part 4, 08.12.2026
+
+| Behaviour | Consequence |
+|---|---|
+| On V25 `vla-appendouterloop` returns without error but the hatch keeps no loop (group 91 is 0, area 0), so every hatch the server drew on V25 was empty. `vlax-invoke ... 'AppendOuterLoop` is not recognised there. `-HATCH _P <pattern> [<scale> <degrees>] _S <polyline> "" ""` with `HPASSOC` 0 makes a proper, non-associative hatch; a solid fill asks no scale or angle | A hatch with no loop is replaced by one from the command, current layout only |
+| `vla-get-area` works on closed polylines, circles, ellipses, splines and hatches; `vlax-curve-getdistatparam` at the end parameter gives a curve's length | Quantities use them |
+| After `mcp:batch-file` opens and closes another drawing, the drawing that was current is current again (V26 and V25) | Compare reports the current drawing afterwards anyway |
+
 ## Open points
 
 - `FILEDIA` read `0` at the start of every `-b` run. Whether that is the user's stored value or

@@ -184,6 +184,18 @@
       "description": "Set dynamic block properties on block inserts."
     },
     {
+      "name": "bricscad_quantities",
+      "description": "Measure lengths and areas of curves, hatches and regions, with totals per layer, type or layout and CSV output."
+    },
+    {
+      "name": "bricscad_block_schedule",
+      "description": "Count block inserts with their attribute values, as a door or window schedule, with CSV output."
+    },
+    {
+      "name": "bricscad_compare_drawings",
+      "description": "Compare the current drawing with another DWG or DXF and report added, removed and changed entities."
+    },
+    {
       "name": "bricscad_create_entities",
       "description": "Draw entities and return their handles. Draws all of them or none, as one undo step."
     },
