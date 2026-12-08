@@ -28,6 +28,7 @@ async def test_the_installed_command_serves_every_tool():
         "bricscad_undo", "bricscad_erase_entities", "bricscad_set_layer", "bricscad_modify_entities", "bricscad_set_attributes", "bricscad_create_entities", "bricscad_save_drawing",
         "bricscad_export_dxf", "bricscad_plot_pdf", "bricscad_preview_image",
         "bricscad_batch_run",
+        "bricscad_copy_entities", "bricscad_mirror_entities", "bricscad_offset_entities", "bricscad_trim_entities", "bricscad_fillet_entities", "bricscad_replace_text",
     }
 
 

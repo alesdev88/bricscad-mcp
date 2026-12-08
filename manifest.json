@@ -136,6 +136,30 @@
       "description": "Set attribute values on block inserts, such as a title block. Changes all of them or none."
     },
     {
+      "name": "bricscad_copy_entities",
+      "description": "Copy entities by displacement, or as a rectangular or polar array."
+    },
+    {
+      "name": "bricscad_mirror_entities",
+      "description": "Mirror entities about a line, keeping or erasing the originals."
+    },
+    {
+      "name": "bricscad_offset_entities",
+      "description": "Offset lines, arcs, circles, polylines, ellipses and splines by a distance towards a point."
+    },
+    {
+      "name": "bricscad_trim_entities",
+      "description": "Trim entities at cutting edges, or extend them to boundary edges."
+    },
+    {
+      "name": "bricscad_fillet_entities",
+      "description": "Join two entities with an arc of a given radius, or a sharp corner."
+    },
+    {
+      "name": "bricscad_replace_text",
+      "description": "Find and replace text in TEXT, MTEXT, MULTILEADER, tables and attributes, leaving format codes alone."
+    },
+    {
       "name": "bricscad_create_entities",
       "description": "Draw entities and return their handles. Draws all of them or none, as one undo step."
     },
