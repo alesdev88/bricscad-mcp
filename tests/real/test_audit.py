@@ -176,7 +176,11 @@ def test_an_xref_is_judged_by_what_bricscad_resolved(real_session, blank, tmp_pa
     make_dwg(real_session, other)
     bridge.send(f'(command "_.-XREF" "_A" {lisp_path(other)} "0,0,0" "1" "1" "0")')
     # A relative path, as real projects store them. It only makes sense beside the host drawing.
-    bridge.send('(vla-put-path (vla-item (vla-get-blocks (mcp:active-document)) "MISSING") "./MISSING.dwg")')
+    # entmod, because BricsCAD V25 has no Path property on a block.
+    bridge.send(
+        '(progn (setq record (entget (tblobjname "BLOCK" "MISSING"))) '
+        '(entmod (subst (cons 1 "./MISSING.dwg") (assoc 1 record) record)))'
+    )
     bridge.send(f'(command "_.SAVEAS" "" {lisp_path(host)})')
     close_drawing(bridge, discard=True)
 

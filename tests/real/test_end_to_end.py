@@ -1,6 +1,7 @@
 """The whole read flow: real command, real MCP connection, real BricsCAD."""
 
 import hashlib
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -12,6 +13,12 @@ from bricscad_mcp.lispgen import lisp_path
 from bricscad_mcp.platforms.base import is_alive
 
 pytestmark = [pytest.mark.bricscad, pytest.mark.anyio]
+
+
+def server_parameters(command: str) -> StdioServerParameters:
+    """The server picks its BricsCAD from these variables, which the stdio client does not pass on by itself."""
+    names = ("BRICSCAD_VERSION", "BRICSCAD_EXECUTABLE")
+    return StdioServerParameters(command=command, env={name: os.environ[name] for name in names if name in os.environ})
 
 
 def untitled_files() -> set[Path]:
@@ -26,7 +33,7 @@ async def test_stdio_server_full_read_flow(tmp_path, no_shared_session):
     path = tmp_path / "Načrt št 1.dwg"
     command = shutil.which("bricscad-mcp", path=str(Path(sys.executable).parent))
 
-    async with Client(StdioServerParameters(command=command)) as client:
+    async with Client(server_parameters(command)) as client:
         async def ok(tool, arguments=None):
             result = await client.call_tool(tool, arguments or {})
             assert not result.is_error, (tool, result.content)
@@ -72,7 +79,7 @@ async def test_stdio_server_full_edit_flow(tmp_path, no_shared_session):
     copy = tmp_path / "kopija.dwg"
     command = shutil.which("bricscad-mcp", path=str(Path(sys.executable).parent))
 
-    async with Client(StdioServerParameters(command=command)) as client:
+    async with Client(server_parameters(command)) as client:
         async def ok(tool, arguments=None):
             result = await client.call_tool(tool, arguments or {})
             assert not result.is_error, (tool, result.content)
