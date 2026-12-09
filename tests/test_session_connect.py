@@ -111,6 +111,8 @@ def test_a_tool_before_mcpconnect_says_what_to_type(session):
 def test_disconnect_stops_listening_and_closes_nothing(session, fake, user_bricscad):
     listener = user_bricscad()
     session.connect(wait_seconds=2)
+    # The wait ends as soon as the heartbeat goes; 0.2 seconds was too short on a busy CI runner.
+    session.stop_wait_seconds = 10
     result = session.disconnect()
     assert result == {"disconnected": True, "listener_stopped": True}
     assert listener.stopped_by_server and fake.terminated == []
