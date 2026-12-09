@@ -140,6 +140,11 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_quantities` | Measures lengths and areas of curves, closed polylines, hatches and regions, with totals per layer, type or layout, and CSV |
 | `bricscad_block_schedule` | Counts block inserts with their attribute values, as a door or window schedule, and CSV |
 | `bricscad_compare_drawings` | Reports what was added, removed or changed in the current drawing since another revision |
+| `bricscad_layout` | Creates, copies, renames, deletes or makes current a sheet |
+| `bricscad_list_viewports` / `bricscad_add_viewport` / `bricscad_set_viewport` | Lists viewports, adds one at a scale and view center, or changes its scale, view center or lock |
+| `bricscad_page_setups` | Lists named page setups, applies one to sheets, or imports one from another drawing, such as a template |
+| `bricscad_xref` | Attaches, overlays, detaches, reloads, unloads, repaths or binds an external reference |
+| `bricscad_get_drawing_properties` / `bricscad_set_drawing_properties` | Reads or sets title, author, keywords, comments and custom properties (DWGPROPS) |
 | `bricscad_undo` | Undoes edit tool calls, one step each |
 | `bricscad_save_drawing` | Saves to a new path, or over the open file with `overwrite=true` |
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
@@ -252,6 +257,8 @@ It is a short hand-off, not working side by side:
 - CSV files are UTF-8 with a byte order mark, so Excel reads č and ž. Where Excel's decimal mark is a
   comma, pass `delimiter=";"`.
 - Ordinate dimensions can't be drawn: BricsCAD's LISP on macOS has no call for them.
+- Drawing properties are refused on V25: reading them ends BricsCAD there.
+- Adding a viewport to a sheet that was never opened opens it once, which gives it its own viewport.
 
 ## Development
 

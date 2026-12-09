@@ -196,6 +196,38 @@
       "description": "Compare the current drawing with another DWG or DXF and report added, removed and changed entities."
     },
     {
+      "name": "bricscad_layout",
+      "description": "Create, copy, rename, delete or make current a sheet."
+    },
+    {
+      "name": "bricscad_list_viewports",
+      "description": "List the viewports on sheets with their scale, view center and lock."
+    },
+    {
+      "name": "bricscad_add_viewport",
+      "description": "Add a viewport to a sheet at a scale, showing a given model point."
+    },
+    {
+      "name": "bricscad_set_viewport",
+      "description": "Change a viewport's scale, view center or lock."
+    },
+    {
+      "name": "bricscad_page_setups",
+      "description": "List named page setups, apply one to sheets, or import one from another drawing."
+    },
+    {
+      "name": "bricscad_xref",
+      "description": "Attach, overlay, detach, reload, unload, repath or bind an external reference."
+    },
+    {
+      "name": "bricscad_get_drawing_properties",
+      "description": "Read the drawing's title, author and custom properties (DWGPROPS)."
+    },
+    {
+      "name": "bricscad_set_drawing_properties",
+      "description": "Set the drawing's title, author and custom properties (DWGPROPS)."
+    },
+    {
       "name": "bricscad_create_entities",
       "description": "Draw entities and return their handles. Draws all of them or none, as one undo step."
     },
