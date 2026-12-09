@@ -87,3 +87,43 @@
   (= (strcase (vl-string-translate "\\" "/" (strcat (getvar "DWGPREFIX") (getvar "DWGNAME"))))
      (strcase (vl-string-translate "\\" "/" path)))
 )
+
+;; ---- Workers that change the drawing, then save it to a temporary path ----
+
+;; worker is the name of a LISP function that changes the drawing; its value is the result.
+(defun mcp:batch-edit-save (worker args path / result)
+  (if (not (wcmatch worker "mcp:*")) (mcp:fail (strcat worker " is not a batch worker.")))
+  (setq result (apply (read worker) args))
+  (mcp:save-copy path)
+  result
+)
+
+(defun mcp:batch-nothing () nil)
+
+;; Every insert of the block, dynamic ones by their own name, must have each tag.
+(defun mcp:batch-set-attributes (block layout pairs / sources filter inserts count)
+  (setq sources (mcp:dynamic-block-sources (mcp:block-records))
+        filter (list '(0 . "INSERT") '(66 . 1))
+        count 0)
+  (if layout (setq filter (append filter (list (cons 410 layout)))))
+  (setq inserts (mcp:select-by-block filter block sources))
+  (foreach insert inserts
+    (setq count
+      (+ count
+         (mcp:apply-attribute-values (mcp:attribute-insert (mcp:handle insert) (mcp:edit-target (mcp:handle insert))) pairs)))
+  )
+  (mcp:obj (list (cons "inserts" (length inserts)) (cons "attributes" count)))
+)
+
+;; pairs is a list of (old new). Layers the drawing lacks are skipped and listed.
+(defun mcp:batch-rename-layers (pairs / renamed missing)
+  (foreach pair pairs
+    (if (tblsearch "LAYER" (car pair))
+      (progn
+        (mcp:rename-now "LAYER" (car pair) (cadr pair))
+        (setq renamed (cons (car pair) renamed)))
+      (setq missing (cons (car pair) missing))
+    )
+  )
+  (mcp:obj (list (cons "renamed" (mcp:arr (reverse renamed))) (cons "missing" (mcp:arr (reverse missing)))))
+)

@@ -152,7 +152,7 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
 | `bricscad_plot_pdf` | Plots the model or a sheet to PDF, with paper, orientation, area, scale and plot style |
 | `bricscad_preview_image` | Returns a PNG of the model, a sheet or a window, so the client can check its work |
-| `bricscad_batch_run` | Runs one job on up to 500 drawings: audit, find text, export DXF, plot PDF (one sheet or every sheet), save copies, or LISP code |
+| `bricscad_batch_run` | Runs one job on up to 500 drawings: audit, find text, block schedule, quantities, export DXF, plot PDF (one sheet or every sheet), save copies, set title block attributes, replace text, rename layers, purge, or LISP code |
 | `bricscad_run_lisp` | Runs LISP for anything the other tools don't cover |
 
 List tools take `limit` and `offset` and report `total`. The default limit is 200 and the maximum
@@ -226,6 +226,8 @@ It is a short hand-off, not working side by side:
 - Exporting, plotting and previews never change the drawing, not even its modified state. They refuse
   an existing file without `overwrite=true`, never write over an open drawing, and replace a file only
   once the new one is complete, with no `.bak`.
+- Batch jobs that change drawings (set attributes, replace text, rename layers, purge) save each result as
+  `<name>.dwg` in the output folder, like `save_as`; the sources stay as they are.
 - Batch jobs open their drawings read-only and never write them unless the output folder is their own
   folder and `overwrite=true`. Drawings already open in BricsCAD are refused, and each output replaces
   a file only once it is complete, with no `.bak`. Code in a `lisp` job can still save anywhere itself,

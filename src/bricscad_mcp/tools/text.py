@@ -83,21 +83,14 @@ def _all_matches(bridge: Bridge, find: str, case_sensitive: bool, timeout: float
             return items
 
 
-def replace_text(
-    bridge: Bridge,
-    find: str,
-    replace: str,
-    case_sensitive: bool = False,
-    layout: str | None = None,
-    dry_run: bool = False,
-    timeout: float = 30.0,
-) -> dict[str, Any]:
-    if not find:
-        raise BricsCADError("The search text is empty.")
+def plan_replacements(
+    items: list[dict[str, Any]], find: str, replace: str, case_sensitive: bool, layout: str | None
+) -> tuple[list[dict[str, Any]], int]:
+    """The changes for the matches find_text returned, and how many matches they make."""
     pattern = re.compile(re.escape(find), 0 if case_sensitive else re.IGNORECASE)
     changes = []
     occurrences = 0
-    for item in _all_matches(bridge, find, case_sensitive, timeout):
+    for item in items:
         if layout is not None and item["layout"].casefold() != layout.casefold():
             continue
         new, count = replace_in(item["text"], item["type"], pattern, replace)
@@ -109,7 +102,15 @@ def replace_text(
             raise BricsCADError(f"Replacing would leave TEXT {item['handle']} empty. Erase it instead.")
         occurrences += count
         changes.append({**item, "before": item["text"], "text": new, "occurrences": count})
-    result: dict[str, Any] = {
+    return changes, occurrences
+
+
+def updates_for(changes: list[dict[str, Any]]) -> list[list[Any]]:
+    return [[change["handle"], change.get("row"), change.get("column"), change["before"], change["text"]] for change in changes]
+
+
+def report(changes: list[dict[str, Any]], occurrences: int, dry_run: bool) -> dict[str, Any]:
+    return {
         "dry_run": dry_run,
         "entities": len(changes),
         "occurrences": occurrences,
@@ -118,14 +119,23 @@ def replace_text(
             for change in changes[:MAX_REPORTED]
         ],
     }
-    if dry_run or not changes:
-        return result
-    updates = [
-        [change["handle"], change.get("row"), change.get("column"), change["before"], change["text"]]
-        for change in changes
-    ]
-    bridge.send(call("mcp:replace-texts", updates), timeout)
-    return result
+
+
+def replace_text(
+    bridge: Bridge,
+    find: str,
+    replace: str,
+    case_sensitive: bool = False,
+    layout: str | None = None,
+    dry_run: bool = False,
+    timeout: float = 30.0,
+) -> dict[str, Any]:
+    if not find:
+        raise BricsCADError("The search text is empty.")
+    changes, occurrences = plan_replacements(_all_matches(bridge, find, case_sensitive, timeout), find, replace, case_sensitive, layout)
+    if not dry_run and changes:
+        bridge.send(call("mcp:replace-texts", updates_for(changes)), timeout)
+    return report(changes, occurrences, dry_run)
 
 
 @mcp.tool(annotations=DESTRUCTIVE)

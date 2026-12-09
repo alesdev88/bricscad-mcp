@@ -19,7 +19,10 @@ from . import DESTRUCTIVE, MAX_LIMIT, in_thread
 from .drawing import check_drawing_file
 from .edit import is_same_file
 from .export import DxfVersion, PlotArea, check_output_target, check_plot_options, write_through_temporary
-from .shapes import Strict
+from .blocks import PURGE_OPTIONS, PurgeKind, check_name
+from .quantities import GroupBy, schedule, summarise
+from .shapes import Strict, one_line_values
+from .text import plan_replacements, report, updates_for
 
 MAX_FILES = 500
 
@@ -105,8 +108,67 @@ def unbalanced(code: str) -> str | None:
     return "The LISP code has a ( that is not closed." if depth else None
 
 
+class SetAttributesJob(Strict):
+    type: Literal["set_attributes"]
+    block: str = Field(min_length=1)
+    values: dict[str, str] = Field(min_length=1)
+    layout: str | None = None
+
+    _one_line = field_validator("values")(one_line_values)
+
+
+class ReplaceTextJob(Strict):
+    type: Literal["replace_text"]
+    find: str = Field(min_length=1)
+    replace: str
+    case_sensitive: bool = False
+    layout: str | None = None
+
+
+class RenameLayersJob(Strict):
+    type: Literal["rename_layers"]
+    renames: dict[str, str] = Field(min_length=1)
+
+    @field_validator("renames")
+    @classmethod
+    def _names(cls, renames: dict[str, str]) -> dict[str, str]:
+        for old, new in renames.items():
+            if old.upper() in ("0", "DEFPOINTS"):
+                raise ValueError(f"layer {old} cannot be renamed")
+            check_name(new, "layer name")
+        return renames
+
+
+class PurgeJob(Strict):
+    type: Literal["purge"]
+    kinds: list[PurgeKind] | None = None
+    pattern: str = Field("*", min_length=1)
+
+
+class BlockScheduleJob(Strict):
+    type: Literal["block_schedule"]
+    block: str | None = None
+    layout: str | None = None
+    attributes: list[str] | None = None
+    group: bool = True
+
+
+class QuantitiesJob(Strict):
+    type: Literal["quantities"]
+    types: list[str] | None = None
+    layer: str | None = None
+    layout: str | None = None
+    group_by: GroupBy = "layer"
+
+
+EDITS = (SetAttributesJob, ReplaceTextJob, RenameLayersJob, PurgeJob)
+
 Job = Annotated[
-    Union[AuditJob, FindTextJob, ExportDxfJob, PlotPdfJob, SaveAsJob, LispJob], Field(discriminator="type")
+    Union[
+        AuditJob, FindTextJob, ExportDxfJob, PlotPdfJob, SaveAsJob, LispJob, SetAttributesJob, ReplaceTextJob,
+        RenameLayersJob, PurgeJob, BlockScheduleJob, QuantitiesJob,
+    ],
+    Field(discriminator="type"),
 ]
 _JOB = TypeAdapter(Job)
 
@@ -121,7 +183,7 @@ def output_suffix(job: Job) -> str | None:
         return ".dxf"
     if isinstance(job, PlotPdfJob):
         return ".pdf"
-    if isinstance(job, SaveAsJob) or (isinstance(job, LispJob) and job.save):
+    if isinstance(job, (SaveAsJob, *EDITS)) or (isinstance(job, LispJob) and job.save):
         return ".dwg"
     return None
 
@@ -234,7 +296,42 @@ def _worker(job: Job, source: Path, temporary: Path | None) -> tuple[str, list[A
         return "mcp:plot-pdf-now", [temporary.as_posix(), job.layout, *_plot_args(job)]
     if isinstance(job, SaveAsJob):
         return "mcp:save-copy", [temporary.as_posix()]
+    if isinstance(job, SetAttributesJob):
+        pairs = [[tag, value] for tag, value in job.values.items()]
+        return "mcp:batch-edit-save", ["mcp:batch-set-attributes", [job.block, job.layout, pairs], temporary.as_posix()]
+    if isinstance(job, RenameLayersJob):
+        pairs = [[old, new] for old, new in job.renames.items()]
+        return "mcp:batch-edit-save", ["mcp:batch-rename-layers", [pairs], temporary.as_posix()]
+    if isinstance(job, PurgeJob):
+        kinds = [list(PURGE_OPTIONS[kind]) for kind in (job.kinds or list(PURGE_OPTIONS))]
+        return "mcp:batch-edit-save", ["mcp:purge-now", [kinds, job.pattern], temporary.as_posix()]
+    if isinstance(job, BlockScheduleJob):
+        return "mcp:block-inserts", [job.block, job.layout]
+    if isinstance(job, QuantitiesJob):
+        types = ",".join(name.upper() for name in job.types) if job.types else None
+        return "mcp:measure-entities", [types, job.layer, None, job.layout]
     return "mcp:batch-lisp", [job.code, source.as_posix(), temporary.as_posix() if temporary else None]
+
+
+def _post(job: Job, raw: Any) -> Any:
+    """What a job reports per file, from what its LISP worker returned."""
+    if isinstance(job, BlockScheduleJob):
+        return schedule(raw["items"], job.attributes, job.group)[0]
+    if isinstance(job, QuantitiesJob):
+        return summarise(raw, job.group_by)
+    if isinstance(job, PurgeJob):
+        return {kind: raw.get(PURGE_OPTIONS[kind][0], []) for kind in (job.kinds or list(PURGE_OPTIONS))}
+    return raw
+
+
+def _replace_in_file(bridge: Bridge, job: ReplaceTextJob, item: FilePlan, temporary: Path, timeout: float) -> Any:
+    """Two passes, as the new text is worked out in Python: read the matches, then set and save."""
+    found = _send(bridge, item, "mcp:find-text", [job.find, job.case_sensitive, 1_000_000, 0], timeout)
+    changes, occurrences = plan_replacements(found["items"], job.find, job.replace, job.case_sensitive, job.layout)
+    worker = ["mcp:replace-texts-now", [updates_for(changes)], temporary.as_posix()] if changes else [
+        "mcp:batch-nothing", [], temporary.as_posix()]
+    _send(bridge, item, "mcp:batch-edit-save", worker, timeout)
+    return report(changes, occurrences, False)
 
 
 def _send(bridge: Bridge, item: FilePlan, worker: str, args: list[Any], timeout: float) -> Any:
@@ -252,16 +349,21 @@ def _run_one(
 ) -> tuple[Any, list[str]]:
     suffix = output_suffix(job)
     if suffix is None:
-        return _send(bridge, item, *_worker(job, item.source, None), timeout), []
+        return _post(job, _send(bridge, item, *_worker(job, item.source, None), timeout)), []
     if every_sheet(job):
         return _plot_every_sheet(bridge, job, item, state, overwrite, timeout, written)
     # Checked again now that BricsCAD says which drawings are open.
     check_output_target(str(item.target), suffix, state, overwrite)
     results: list[Any] = []
-    write_through_temporary(
-        item.target, lambda temporary: results.append(_send(bridge, item, *_worker(job, item.source, temporary), timeout))
-    )
-    return (results[0] if isinstance(job, (PlotPdfJob, LispJob)) else None), [item.target.as_posix()]
+
+    def produce(temporary: Path) -> None:
+        if isinstance(job, ReplaceTextJob):
+            results.append(_replace_in_file(bridge, job, item, temporary, timeout))
+        else:
+            results.append(_post(job, _send(bridge, item, *_worker(job, item.source, temporary), timeout)))
+
+    write_through_temporary(item.target, produce)
+    return (None if isinstance(job, (ExportDxfJob, SaveAsJob)) else results[0]), [item.target.as_posix()]
 
 
 _UNSAFE = re.compile(r'[<>:"/\\|?*]')
@@ -377,9 +479,16 @@ async def bricscad_batch_run(
 ) -> dict[str, Any]:
     """Run one job on many drawings, one at a time, and report a result per file. Try dry_run first.
 
-    job: {"type": ...} with its options. audit and find_text write nothing. export_dxf, plot_pdf
-    (layout "*" plots every sheet to <name>-<sheet>.pdf), save_as and lisp with save=true write
-    <name>.dxf, .pdf or .dwg into output_folder. lisp runs code in each drawing and returns its value.
+    job: {"type": ...} with its options.
+    Reading, writing nothing: audit, find_text, block_schedule (block, layout, attributes, group, as
+      in bricscad_block_schedule) and quantities (types, layer, layout, group_by).
+    Writing <name>.dxf, .pdf or .dwg into output_folder: export_dxf, plot_pdf (layout "*" plots
+      every sheet to <name>-<sheet>.pdf), save_as, and lisp with save=true. lisp runs code in each
+      drawing and returns its value.
+    Changing each drawing and saving it as <name>.dwg into output_folder: set_attributes (block,
+      values {tag: text}, layout; every matching insert must have the tags, as in a title block
+      revision), replace_text (find, replace, case_sensitive, layout, as in bricscad_replace_text),
+      rename_layers (renames {old: new}; layers a drawing lacks are skipped) and purge (kinds, pattern).
     files or folder: the drawings, up to 500. folder takes a glob pattern, and recursive for subfolders.
     Sources open read-only. A source is replaced only when output_folder is its own folder and
     overwrite=true. Drawings already open in BricsCAD are refused.

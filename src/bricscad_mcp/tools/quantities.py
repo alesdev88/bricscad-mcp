@@ -63,6 +63,16 @@ def quantities(
         raise BricsCADError("group_by must be layer, type, layout or none.")
     joined = ",".join(name.upper() for name in types) if types else None
     measured = bridge.send(call("mcp:measure-entities", joined, layer, _checked_bbox(bbox), layout), timeout)
+    result = summarise(measured, group_by)
+    if csv_path is not None:
+        header = ["handle", "type", "layer", "layout", "closed", "length", "area"]
+        rows = [[item[key] for key in header] for item in measured["items"]]
+        result["csv"] = write_csv(bridge, csv_path, header, rows, overwrite, delimiter)
+    return result
+
+
+def summarise(measured: dict[str, Any], group_by: str) -> dict[str, Any]:
+    """Totals and per-group totals for what mcp:measure-entities returned."""
     items = measured["items"]
     groups: dict[str, dict[str, Any]] = {}
     for item in items:
@@ -81,10 +91,6 @@ def quantities(
         "groups": sorted(groups.values(), key=lambda group: str(group[group_by])),
         "items": items[:MAX_REPORTED],
     }
-    if csv_path is not None:
-        header = ["handle", "type", "layer", "layout", "closed", "length", "area"]
-        rows = [[item[key] for key in header] for item in items]
-        result["csv"] = write_csv(bridge, csv_path, header, rows, overwrite, delimiter)
     return result
 
 
@@ -128,6 +134,16 @@ def block_schedule(
     timeout: float = 120.0,
 ) -> dict[str, Any]:
     inserts = bridge.send(call("mcp:block-inserts", block, layout), timeout)["items"]
+    result, header, table = schedule(inserts, attributes, group)
+    if csv_path is not None:
+        result["csv"] = write_csv(bridge, csv_path, header, table, overwrite, delimiter)
+    return result
+
+
+def schedule(
+    inserts: list[dict[str, Any]], attributes: list[str] | None, group: bool
+) -> tuple[dict[str, Any], list[str], list[list[Any]]]:
+    """The schedule for what mcp:block-inserts returned, with a CSV header and rows."""
     if attributes is None:
         tags = list(dict.fromkeys(tag.upper() for item in inserts for tag in item["attributes"]))
     else:
@@ -164,9 +180,7 @@ def block_schedule(
         "rows": rows[:MAX_REPORTED],
         "row_count": len(rows),
     }
-    if csv_path is not None:
-        result["csv"] = write_csv(bridge, csv_path, header, table, overwrite, delimiter)
-    return result
+    return result, header, table
 
 
 @mcp.tool(annotations=CHANGES_STATE)
