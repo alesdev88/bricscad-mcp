@@ -160,6 +160,30 @@
       "description": "Find and replace text in TEXT, MTEXT, MULTILEADER, tables and attributes, leaving format codes alone."
     },
     {
+      "name": "bricscad_define_block",
+      "description": "Make or redefine a block from entities, converting, keeping or erasing them."
+    },
+    {
+      "name": "bricscad_explode_entities",
+      "description": "Explode block inserts, polylines, dimensions and other compound entities one level."
+    },
+    {
+      "name": "bricscad_rename",
+      "description": "Rename a block, layer, linetype, text style or dimension style."
+    },
+    {
+      "name": "bricscad_purge",
+      "description": "Remove unused blocks, layers, linetypes, text styles and dimension styles, with a dry run."
+    },
+    {
+      "name": "bricscad_get_block_properties",
+      "description": "Read a block insert's dynamic block properties, such as visibility state and distances."
+    },
+    {
+      "name": "bricscad_set_block_properties",
+      "description": "Set dynamic block properties on block inserts."
+    },
+    {
       "name": "bricscad_create_entities",
       "description": "Draw entities and return their handles. Draws all of them or none, as one undo step."
     },

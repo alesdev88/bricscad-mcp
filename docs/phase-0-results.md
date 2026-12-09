@@ -239,6 +239,16 @@ Probed on V26.1.6 Lite on macOS; the part 1 real tests also pass on V25.2.9.
 | A new table from `vla-addtable` has no merged title row, and `vla-setcelltextheight` works; `vla-unmergecells` and `vla-ismergedcell` are not defined | Cells fill row by row from row 0 |
 | `_.WIPEOUT _P <polyline> _Y` makes a WIPEOUT in the current space and erases the polyline | Wipeouts only on the current layout |
 
+## Found while planning the tool expansion, part 3, 08.12.2026
+
+| Behaviour | Consequence |
+|---|---|
+| `_.-BLOCK name base selection ""` stores the entities relative to the base point and erases them. With an existing name it asks to redefine first (`_Y`). `_.OOPS` brings the entities back | Define block runs the command; keep uses OOPS |
+| `-PURGE <option> <names> _N` works for `_Blocks`, `_LAyers`, `_LTypes`, `_STyles`, `_Dimstyles`, also with nothing to purge. One pass removed both a nested unused block and its unused parent | Purge repeats passes until nothing changes, up to 10 |
+| `vla-put-name` on a table record from `vla-item` renames blocks, layers and text styles, on V25 too | Rename uses it |
+| The COM `Explode` method works on V26, but on V25 turning its result into a list ends BricsCAD. The `EXPLODE` command with one entity works on both | Explode runs the command |
+| BricsCAD's parametric blocks (`Blocks2D/... - parametric.dwg`) report `IsDynamicBlock` false and no properties. `BPARAMETER` cannot be driven from LISP, and no bundled drawing holds an AutoCAD dynamic block | Dynamic block properties are untested on a real dynamic block, and refused on V25 |
+
 ## Open points
 
 - `FILEDIA` read `0` at the start of every `-b` run. Whether that is the user's stored value or
