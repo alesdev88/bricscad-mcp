@@ -216,6 +216,19 @@ Probed on temporary drawings on V26.1.6 Lite, macOS, before the plot and export 
 | Opening read-only, drawing, `_.SAVEAS` to another folder and `vla-close` in one request works, also with `č š ž` in the name. The source is unchanged | One request per file; saved copies go through a temporary name |
 | Any use of a document object after that document has closed, even `vla-get-fullname`, ends the BricsCAD process. Closing the active document from LISP is fine, and LISP moves to Drawing1 | A batch remembers the documents open before it opens a file, and afterwards closes whatever is new, never the object it opened |
 
+## Found while planning the tool expansion, part 1, 08.12.2026
+
+Probed on V26.1.6 Lite on macOS; the part 1 real tests also pass on V25.2.9.
+
+| Behaviour | Consequence |
+|---|---|
+| `vla-copy` and `vla-mirror` work. The COM objects have no `Offset`, `ArrayRectangular` or `ArrayPolar` method (`DISP_E_UNKNOWNNAME`), and `vla-offset` is not defined | Arrays are built from copies moved or rotated in LISP |
+| `_.OFFSET` with a distance, an entity name and a side point works, off screen too. It sets `OFFSETDIST` | Offset runs the command and puts `OFFSETDIST` back |
+| `_.TRIM` and `_.EXTEND` take edges, then `(ename point)` picks, and work off screen. An empty edge list makes every entity an edge. Trimming between two edges splits the entity and makes a new one | Results report changed, erased and split-off entities |
+| A pick point 3 units off the entity still trimmed it, because the pick box depends on the zoom | The tool moves each point onto its entity with `vlax-curve-getclosestpointto` first |
+| `_.FILLET` with two `(ename point)` picks works; `FILLETRAD` sets the radius | Fillet sets `FILLETRAD` and `TRIMMODE` for the call and puts them back |
+| `MIRRTEXT` was 1, so `vla-mirror` wrote text backwards | Mirror sets `MIRRTEXT` 0 unless asked, and puts it back |
+
 ## Open points
 
 - `FILEDIA` read `0` at the start of every `-b` run. Whether that is the user's stored value or

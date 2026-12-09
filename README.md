@@ -126,6 +126,12 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_erase_entities` | Erases entities by handle |
 | `bricscad_set_layer` | Creates or changes a layer |
 | `bricscad_set_attributes` | Sets block attribute values, such as title block contents |
+| `bricscad_copy_entities` | Copies entities by displacement, or as a rectangular or polar array |
+| `bricscad_mirror_entities` | Mirrors entities about a line, keeping or erasing the originals; text keeps reading forwards |
+| `bricscad_offset_entities` | Offsets lines, arcs, circles, polylines, ellipses and splines towards a point |
+| `bricscad_trim_entities` | Trims entities at cutting edges, or extends them to boundaries |
+| `bricscad_fillet_entities` | Joins two entities with an arc, or a sharp corner with radius 0 |
+| `bricscad_replace_text` | Finds and replaces text in TEXT, MTEXT, MULTILEADER, tables and attributes, with a dry run |
 | `bricscad_undo` | Undoes edit tool calls, one step each |
 | `bricscad_save_drawing` | Saves to a new path, or over the open file with `overwrite=true` |
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
@@ -193,7 +199,8 @@ It is a short hand-off, not working side by side:
   step twice a second, and leaves anything still queued from an earlier connection unrun.
 - If the client exits, a copy with nothing unsaved closes by itself. A copy with unsaved work stays
   open so you can save it.
-- The server doesn't permanently change BricsCAD settings.
+- The server doesn't permanently change BricsCAD settings. Offset, trim, extend, fillet and mirror set
+  `OSMODE`, `OFFSETDIST`, `FILLETRAD`, `TRIMMODE` or `MIRRTEXT` for the call and put them back.
 - Each edit tool call is all-or-nothing and one undo step. Edits made through `bricscad_run_lisp` have
   no step of their own, so they go back with the step before them.
 - Entities on locked layers are refused, and missing layers are never created by drawing on them.
