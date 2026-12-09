@@ -219,7 +219,11 @@ def create_entities(
         raise BricsCADError("No entities given.")
     if len(checked) > MAX_LIMIT:
         raise BricsCADError(f"At most {MAX_LIMIT} entities per call.")
-    return bridge.send(call("mcp:create-entities", layout, [entity.to_wire() for entity in checked]), timeout)
+    try:
+        wire = [entity.to_wire() for entity in checked]
+    except ValueError as error:
+        raise BricsCADError(f"Invalid input: {error}") from error
+    return bridge.send(call("mcp:create-entities", layout, wire), timeout)
 
 
 @mcp.tool(annotations=CHANGES_STATE)
@@ -230,6 +234,13 @@ async def bricscad_create_entities(
 
     entities: up to 2000 items, each with a type and an optional layer, which must exist.
     Points are [x, y] or [x, y, z]. Angles are degrees.
+    Types: line, polyline, circle, arc, text, mtext, dimension (linear or aligned), hatch, insert,
+    ellipse (center, major_radius, minor_radius, rotation, start_angle, end_angle),
+    spline (fit_points), point (position), multileader (points from arrow tip to text, text),
+    angular_dimension (center, start, end, line_point), radial_dimension and diameter_dimension
+    (center, chord_point on the circle, leader_length), table (position of its top left corner,
+    cells as rows of text, row_height, column_width, text_height), wipeout (points of its outline),
+    revision_cloud (points of its outline, arc_length). A wipeout goes only on the current layout.
     layout: a sheet name. The default is the model, whichever tab is current.
     MTEXT takes format codes, where \\P is a line break. Write a literal backslash or brace as
     \\\\, \\{ or \\}.

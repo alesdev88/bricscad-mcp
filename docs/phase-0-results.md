@@ -229,6 +229,16 @@ Probed on V26.1.6 Lite on macOS; the part 1 real tests also pass on V25.2.9.
 | `_.FILLET` with two `(ename point)` picks works; `FILLETRAD` sets the radius | Fillet sets `FILLETRAD` and `TRIMMODE` for the call and puts them back |
 | `MIRRTEXT` was 1, so `vla-mirror` wrote text backwards | Mirror sets `MIRRTEXT` 0 unless asked, and puts it back |
 
+## Found while planning the tool expansion, part 2, 08.12.2026
+
+| Behaviour | Consequence |
+|---|---|
+| `entmake` makes ELLIPSE and POINT. `vla-adddim3pointangular`, `vla-adddimradial`, `vla-adddimdiametric` and `vla-addtable` work | Used as they are |
+| `vla-addspline` and `vla-addmleader` fail with `E_INVALIDARG` on safearray variants, but `vlax-invoke` with plain lists works, and zero tangents let BricsCAD choose them | Spline and multileader go through `vlax-invoke` |
+| `vla-adddimordinate` is not defined (`DISP_E_UNKNOWNNAME`); `vla-get-measurement` is not defined either, but DXF group 42 holds the value | No ordinate dimensions |
+| A new table from `vla-addtable` has no merged title row, and `vla-setcelltextheight` works; `vla-unmergecells` and `vla-ismergedcell` are not defined | Cells fill row by row from row 0 |
+| `_.WIPEOUT _P <polyline> _Y` makes a WIPEOUT in the current space and erases the polyline | Wipeouts only on the current layout |
+
 ## Open points
 
 - `FILEDIA` read `0` at the start of every `-b` run. Whether that is the user's stored value or
