@@ -32,6 +32,7 @@ async def test_the_installed_command_serves_every_tool():
         "bricscad_define_block", "bricscad_explode_entities", "bricscad_rename", "bricscad_purge", "bricscad_get_block_properties", "bricscad_set_block_properties",
         "bricscad_quantities", "bricscad_block_schedule", "bricscad_compare_drawings",
         "bricscad_layout", "bricscad_list_viewports", "bricscad_add_viewport", "bricscad_set_viewport", "bricscad_page_setups", "bricscad_xref", "bricscad_get_drawing_properties", "bricscad_set_drawing_properties",
+        "bricscad_get_selection", "bricscad_select_on_disconnect",
     }
 
 

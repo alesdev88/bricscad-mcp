@@ -7,6 +7,8 @@
 (setq *mcp-last-alive* nil)
 (setq *mcp-pending-error* nil)
 (setq *mcp-connected* nil)
+(setq *mcp-user-selection* nil)
+(setq *mcp-select-on-exit* nil)
 
 (defun mcp:path (name) (strcat *mcp-dir* name))
 
@@ -180,6 +182,9 @@
 (setq *mcp-idle-limit* 120)
 
 (defun mcp:connect-listen (directory / state)
+  ;; What the user had selected when they typed MCPCONNECT, before any command clears it.
+  (setq *mcp-user-selection* (mcp:implied-handles)
+        *mcp-select-on-exit* nil)
   (setq *mcp-dir* directory
         *mcp-connected* T
         *mcp-connect-edits* nil
@@ -243,9 +248,41 @@
   (if command-s (apply 'command-s arguments) (apply 'command arguments))
 )
 
+;; ---- Connect mode: the user's selection ----
+
+(defun mcp:implied-handles (/ selection index out)
+  (setq selection (ssget "_I"))
+  (if selection
+    (progn
+      (setq index (sslength selection))
+      (while (> index 0)
+        (setq index (1- index)
+              out (cons (cdr (assoc 5 (entget (ssname selection index)))) out))
+      )
+    )
+  )
+  out
+)
+
+;; Selects these for the user once the window is theirs again, so they see what changed.
+(defun mcp:connect-select-on-exit (/ selection entity)
+  (if *mcp-select-on-exit*
+    (progn
+      (setq selection (ssadd))
+      (foreach handle *mcp-select-on-exit*
+        (setq entity (handent handle))
+        (if (and entity (entget entity)) (ssadd entity selection))
+      )
+      (if (> (sslength selection) 0) (sssetfirst nil selection))
+      (setq *mcp-select-on-exit* nil)
+    )
+  )
+)
+
 ;; No heartbeat tells the server at once that nobody is listening.
 (defun mcp:connect-end ()
   (mcp:connect-tidy)
+  (mcp:connect-select-on-exit)
   (if *mcp-dir*
     (progn
       (vl-file-delete (mcp:path "heartbeat"))
