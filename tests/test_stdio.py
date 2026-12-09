@@ -30,6 +30,7 @@ async def test_the_installed_command_serves_every_tool():
         "bricscad_batch_run",
         "bricscad_copy_entities", "bricscad_mirror_entities", "bricscad_offset_entities", "bricscad_trim_entities", "bricscad_fillet_entities", "bricscad_replace_text",
         "bricscad_define_block", "bricscad_explode_entities", "bricscad_rename", "bricscad_purge", "bricscad_get_block_properties", "bricscad_set_block_properties",
+        "bricscad_quantities", "bricscad_block_schedule", "bricscad_compare_drawings",
     }
 
 

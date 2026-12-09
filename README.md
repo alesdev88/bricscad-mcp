@@ -137,6 +137,9 @@ claude mcp add bricscad -- uv --directory "/full/path/to/bricscad-mcp" run brics
 | `bricscad_rename` | Renames a block, layer, linetype, text style or dimension style |
 | `bricscad_purge` | Removes unused blocks (nested ones too), layers, linetypes, text styles and dimension styles, with a dry run |
 | `bricscad_get_block_properties` / `bricscad_set_block_properties` | Reads or sets dynamic block properties, such as a visibility state or a distance |
+| `bricscad_quantities` | Measures lengths and areas of curves, closed polylines, hatches and regions, with totals per layer, type or layout, and CSV |
+| `bricscad_block_schedule` | Counts block inserts with their attribute values, as a door or window schedule, and CSV |
+| `bricscad_compare_drawings` | Reports what was added, removed or changed in the current drawing since another revision |
 | `bricscad_undo` | Undoes edit tool calls, one step each |
 | `bricscad_save_drawing` | Saves to a new path, or over the open file with `overwrite=true` |
 | `bricscad_export_dxf` | Writes the drawing as DXF, R12 or 2000 to 2018 |
@@ -245,6 +248,9 @@ It is a short hand-off, not working side by side:
   one. They are refused on V25, which crashed reading arrays of objects elsewhere. BricsCAD's own
   parametric blocks keep their parameters out of reach of LISP and show no properties.
 - Wipeouts go only on the current layout, and a block is made only from entities on the current layout.
+  On V25 hatches do too, because they go through the HATCH command there.
+- CSV files are UTF-8 with a byte order mark, so Excel reads č and ž. Where Excel's decimal mark is a
+  comma, pass `delimiter=";"`.
 - Ordinate dimensions can't be drawn: BricsCAD's LISP on macOS has no call for them.
 
 ## Development
